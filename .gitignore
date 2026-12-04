@@ -1,0 +1,5 @@
+.DS_Store
+.env
+
+# 公式サイトから取得した曲リスト
+db/import/raw_local/

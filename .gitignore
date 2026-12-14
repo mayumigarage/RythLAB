@@ -3,3 +3,13 @@
 
 # 公式サイトから取得した曲リスト
 db/import/raw_local/
+
+__pycache__/
+
+# Spotify Soloist（再配布禁止なのでコミットしない）
+tools/
+
+# デスクトップアプリのビルド結果
+app/node_modules/
+app/src-tauri/target/
+app/src-tauri/gen/

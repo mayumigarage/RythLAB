@@ -1,0 +1,351 @@
+//! RythLAB Win版。画面は ../ui、保存データは db/import/raw_local/ の catalog.db と user.db。
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+mod db;
+mod local;
+mod pick;
+mod spotify;
+mod stream;
+mod text;
+mod youtube;
+
+use db::{err, Db, Res, Song};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use tauri::{Manager, State};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
+
+const SAME_LENGTH: f64 = 3.0; // 長さの差がこの秒数以内なら、YouTube と Spotify の再生位置は同じとみなす
+
+pub struct App {
+    root: PathBuf,
+    db: Db,
+    http: reqwest::Client,
+    youtube: youtube::YouTube,
+    spotify: spotify::Spotify,
+    local: HashMap<String, local::LocalFile>,
+}
+
+type Ctx<'a> = State<'a, Arc<App>>;
+
+impl App {
+    /// 個人用のアプリなので、ビルドしたリポジトリの中のデータをそのまま使う。
+    /// 別の場所を使うときは RYTHLAB_ROOT（リポジトリ）・RYTHLAB_DATA（データ）・RYTHLAB_ENV（.env）で指定する。
+    fn open() -> Res<App> {
+        let path = |name: &str, default: PathBuf| std::env::var_os(name).map(PathBuf::from).unwrap_or(default);
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap_or(Path::new(".")).to_path_buf();
+        let root = path("RYTHLAB_ROOT", repo);
+        let data = path("RYTHLAB_DATA", root.join("db").join("import").join("raw_local"));
+        let env = path("RYTHLAB_ENV", root.join(".env"));
+        let http = reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(20)).build().map_err(err)?;
+        Ok(App {
+            db: Db::open(&data)?,
+            youtube: youtube::YouTube::new(),
+            spotify: spotify::Spotify::new(&env, http.clone()),
+            local: local::scan(&data.join("local_music")),
+            http,
+            root,
+        })
+    }
+
+    fn find_song(&self, key: &str) -> Res<Song> {
+        self.db
+            .find_song(key)
+            .or_else(|| self.local.get(key).map(|f| f.song.clone()))
+            .ok_or_else(|| "曲が見つかりません".into())
+    }
+
+    /// 記録したサビ位置。別の音源で記録したものは、長さがほぼ同じときだけ使う（ずれるため）。
+    fn chorus_for(&self, key: &str, source: &str, duration: f64) -> Option<f64> {
+        let (sec, marked_on, length) = self.db.chorus(key)?;
+        let same = length.is_some_and(|l| duration > 0.0 && (l - duration).abs() <= SAME_LENGTH);
+        (marked_on == source || same).then_some(sec)
+    }
+}
+
+// ---- 読み込み ----
+
+/// 曲データ。全曲で十数MBになるので、別の命令に分けて一度だけ読む。
+#[tauri::command(async)]
+fn load_catalog(app: Ctx) -> Res<Value> {
+    app.db.catalog_json()
+}
+
+#[tauri::command(async)]
+fn load_user(app: Ctx) -> Res<Value> {
+    let local: Vec<&Song> = app.local.values().map(|f| &f.song).collect();
+    Ok(json!({
+        "settings": app.db.settings()?,
+        "likes": app.db.likes()?,
+        "playlists": app.db.playlists()?,
+        "chorus": app.db.chorus_keys()?,
+        "videos": app.db.video_summaries()?,
+        "on_spotify": app.db.spotify_keys()?,
+        "local": local,
+        "spotify_reason": app.spotify.unavailable_reason(),
+    }))
+}
+
+#[tauri::command(async)]
+fn set_setting(app: Ctx, name: String, value: String) -> Res<()> {
+    app.db.set_setting(&name, &value)
+}
+
+#[tauri::command(async)]
+fn song_detail(app: Ctx, key: String) -> Res<Value> {
+    app.db.song_detail(&key)
+}
+
+// ---- 再生 ----
+
+/// 再生に必要な情報。source は spotify（無い曲は YouTube）/ youtube / local。
+#[tauri::command]
+async fn resolve(app: Ctx<'_>, key: String, source: String) -> Res<Value> {
+    let song = app.find_song(&key)?;
+    if source == "local" {
+        return Ok(match app.local.contains_key(&key) {
+            true => json!({"local": {"chorus": app.chorus_for(&key, "local", 0.0)}}),
+            false => json!({"error": "ローカルファイルがありません"}),
+        });
+    }
+    // Spotify の曲でも YouTube を調べる（よく聴かれる所と、再生に失敗したときの代わり）
+    let spotify = async {
+        match source.as_str() {
+            "spotify" => app.spotify.find(&app.db, &song).await,
+            _ => None,
+        }
+    };
+    let (hit, video) = tokio::join!(spotify, app.youtube.resolve(&app.db, &song));
+    let mut out = json!({});
+    let mut peaks = (0.0, vec![], vec![]);
+    match video {
+        Ok((v, _)) => {
+            out["youtube"] = json!({
+                "video_id": v.video_id, "title": v.title, "channel": v.channel, "duration": v.duration, "views": v.views,
+                "peaks": v.peaks, "heatmap": v.heatmap, "chorus": app.chorus_for(&key, "youtube", v.duration),
+            });
+            peaks = (v.duration, v.peaks, v.heatmap);
+        }
+        Err(e) => out["error"] = json!(e),
+    }
+    if let Some((uri, duration)) = hit {
+        let same = peaks.0 > 0.0 && (peaks.0 - duration).abs() <= SAME_LENGTH;
+        let (p, h) = if same { (peaks.1, peaks.2) } else { Default::default() };
+        out["spotify"] = json!({"uri": uri, "duration": duration, "peaks": p, "heatmap": h,
+                                "chorus": app.chorus_for(&key, "spotify", duration)});
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+async fn spotify_player(app: Ctx<'_>) -> Res<String> {
+    app.spotify.player_url().await
+}
+
+#[tauri::command]
+async fn spotify_pair(app: Ctx<'_>) -> Res<()> {
+    app.spotify.pair().await
+}
+
+#[tauri::command(async)]
+fn set_chorus(app: Ctx, key: String, sec: Option<f64>, source: String, duration: Option<f64>) -> Res<()> {
+    app.db.set_chorus(&app.find_song(&key)?, sec, &source, duration)
+}
+
+#[tauri::command(async)]
+fn set_like(app: Ctx, key: String, liked: bool) -> Res<()> {
+    app.db.set_like(&app.find_song(&key)?, liked)
+}
+
+#[tauri::command(async)]
+fn add_history(app: Ctx, key: String) -> Res<()> {
+    app.db.add_history(&app.find_song(&key)?)
+}
+
+#[tauri::command(async)]
+fn load_history(app: Ctx) -> Res<Vec<Value>> {
+    app.db.history()
+}
+
+#[tauri::command(async)]
+fn clear_history(app: Ctx) -> Res<()> {
+    app.db.clear_history()
+}
+
+// ---- 動画の選び直し ----
+
+#[tauri::command]
+async fn search_videos(app: Ctx<'_>, key: String, query: String) -> Res<Value> {
+    let song = app.find_song(&key)?;
+    let query = if query.trim().is_empty() { format!("{} {}", song.artist, song.title) } else { query };
+    let list = app.youtube.search(&query).await?;
+    Ok(list
+        .iter()
+        .map(|e| json!({"id": e.id, "title": e.title, "channel": e.channel, "duration": e.duration, "views": e.view_count,
+                        "gameplay": pick::is_gameplay(e.title.as_deref().unwrap_or(""), &song.title, &song.artist)}))
+        .collect())
+}
+
+#[tauri::command]
+async fn pin_video(app: Ctx<'_>, key: String, video_id: String) -> Res<()> {
+    let ok = video_id.len() == 11 && video_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    if !ok {
+        return Err("動画の URL か ID が正しくありません".into());
+    }
+    app.youtube.pin(&app.db, &app.find_song(&key)?.key, &video_id).await
+}
+
+/// 保存した動画を忘れて、次に再生するとき探し直す。
+#[tauri::command(async)]
+fn forget_video(app: Ctx, key: String) -> Res<()> {
+    app.youtube.drop_stream(&key);
+    app.db.forget_video(&key)
+}
+
+#[tauri::command(async)]
+fn set_no_spotify(app: Ctx, key: String, on: bool) -> Res<()> {
+    app.db.set_no_spotify(&key, on)
+}
+
+// ---- プレイリスト ----
+
+#[tauri::command(async)]
+fn create_playlist(app: Ctx, name: String, keys: Vec<String>) -> Res<i64> {
+    let id = app.db.create_playlist(&name, &[])?;
+    add_songs(&app, id, &keys)?;
+    Ok(id)
+}
+
+fn add_songs(app: &App, id: i64, keys: &[String]) -> Res<usize> {
+    app.db.add_to_playlist(id, keys)
+}
+
+#[tauri::command(async)]
+fn add_to_playlist(app: Ctx, id: i64, keys: Vec<String>) -> Res<usize> {
+    add_songs(&app, id, &keys)
+}
+
+#[tauri::command(async)]
+fn arrange_playlist(app: Ctx, id: i64, keys: Vec<String>) -> Res<()> {
+    app.db.arrange_playlist(id, &keys)
+}
+
+#[tauri::command(async)]
+fn rename_playlist(app: Ctx, id: i64, name: String) -> Res<()> {
+    app.db.rename_playlist(id, &name)
+}
+
+#[tauri::command(async)]
+fn delete_playlist(app: Ctx, id: i64) -> Res<()> {
+    app.db.delete_playlist(id)
+}
+
+#[tauri::command(async)]
+fn load_playlists(app: Ctx) -> Res<Vec<Value>> {
+    app.db.playlists()
+}
+
+/// id が無いときは「いいね」を書き出す。保存したら true、やめたら false。
+#[tauri::command]
+async fn export_playlist(handle: tauri::AppHandle, app: Ctx<'_>, id: Option<i64>) -> Res<bool> {
+    let (name, songs) = match id {
+        Some(id) => (app.db.playlist_name(id)?, app.db.playlist_songs(id)?),
+        None => ("いいね".to_string(), app.db.likes()?),
+    };
+    let file_name: String = name.chars().map(|c| if r#"\/:*?"<>|"#.contains(c) { '_' } else { c }).collect();
+    let picked = handle
+        .dialog()
+        .file()
+        .set_file_name(format!("{file_name}.json"))
+        .add_filter("プレイリスト", &["json"])
+        .blocking_save_file();
+    let Some(path) = picked else { return Ok(false) };
+    std::fs::write(path.into_path().map_err(err)?, Db::export_playlist(&name, &songs)).map_err(err)?;
+    Ok(true)
+}
+
+#[tauri::command(async)]
+fn import_playlist(app: Ctx, text: String) -> Res<Value> {
+    let (id, count) = app.db.import_playlist(&text)?;
+    Ok(json!({"id": id, "count": count}))
+}
+
+// ---- 道具 ----
+
+#[tauri::command]
+async fn tool_status(app: Ctx<'_>) -> Res<Value> {
+    let ytdlp = youtube::run("yt-dlp", &["--version"], 30).await.map(|r| r.1.trim().to_string());
+    Ok(json!({
+        "ytdlp": ytdlp.as_ref().ok(), "ytdlp_error": ytdlp.as_ref().err(),
+        "data_dir": app.db.data_dir.to_string_lossy(), "local": app.local.len(),
+    }))
+}
+
+#[tauri::command]
+async fn update_ytdlp() -> Res<String> {
+    let (ok, out, e) = youtube::run("yt-dlp", &["-U"], 300).await?;
+    let text = if ok { out } else { e };
+    let last = text.trim().lines().last().unwrap_or("").to_string();
+    if ok { Ok(last) } else { Err(last) }
+}
+
+/// 取得済みの曲リストから catalog.db を作り直す（ネットからは取らない）。
+#[tauri::command]
+async fn rebuild_catalog(app: Ctx<'_>) -> Res<String> {
+    let script = app.root.join("db").join("import").join("build_app_db.py");
+    let out = app.db.data_dir.join("catalog.db");
+    let args = [script.to_string_lossy().into_owned(), "--out".into(), out.to_string_lossy().into_owned()];
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let (ok, stdout, stderr) = youtube::run("python", &args, 300).await?;
+    let last = |s: &str| s.trim().lines().last().unwrap_or("").to_string();
+    if ok { Ok(last(&stdout)) } else { Err(format!("曲データを作れませんでした: {}", last(&stderr))) }
+}
+
+#[tauri::command(async)]
+fn open_url(handle: tauri::AppHandle, url: String) -> Res<()> {
+    if !url.starts_with("https://") {
+        return Err("開けない URL です".into());
+    }
+    handle.opener().open_url(url, None::<&str>).map_err(err)
+}
+
+#[tauri::command(async)]
+fn open_data_dir(handle: tauri::AppHandle, app: Ctx) -> Res<()> {
+    handle.opener().open_path(app.db.data_dir.to_string_lossy(), None::<&str>).map_err(err)
+}
+
+fn main() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.unminimize();
+                let _ = w.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|handle| {
+            handle.manage(Arc::new(App::open()?));
+            Ok(())
+        })
+        .register_asynchronous_uri_scheme_protocol("stream", |ctx, request, responder| {
+            let app = ctx.app_handle().state::<Arc<App>>().inner().clone();
+            tauri::async_runtime::spawn(async move { responder.respond(stream::handle(&app, request).await) });
+        })
+        .invoke_handler(tauri::generate_handler![
+            load_catalog, load_user, set_setting, song_detail, resolve, spotify_player, spotify_pair, set_chorus, set_like,
+            add_history, load_history, clear_history, search_videos, pin_video, forget_video, set_no_spotify,
+            create_playlist, add_to_playlist, arrange_playlist, rename_playlist, delete_playlist, load_playlists,
+            export_playlist, import_playlist, tool_status, update_ytdlp, rebuild_catalog, open_url, open_data_dir,
+        ])
+        .build(tauri::generate_context!())
+        .expect("RythLAB を起動できません")
+        .run(|handle, event| {
+            if let tauri::RunEvent::Exit = event {
+                handle.state::<Arc<App>>().spotify.close();
+            }
+        });
+}

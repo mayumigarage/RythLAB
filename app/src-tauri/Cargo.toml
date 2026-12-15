@@ -17,7 +17,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "json", "form", "query"] }
-tokio = { version = "1", features = ["process", "time", "sync", "macros"] }
+tokio = { version = "1", features = ["process", "time", "sync", "macros", "io-util"] }
 fancy-regex = "0.21"
 unicode-normalization = "0.1"
 caseless = "0.2"

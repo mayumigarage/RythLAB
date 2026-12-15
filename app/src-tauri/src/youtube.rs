@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::process::Command;
 
 const SEARCH_COUNT: usize = 10; // 検索結果の上位何件から選ぶか
@@ -15,7 +16,10 @@ const TAIL_SKIP: f64 = 0.05;
 const PEAK_GAP: f64 = 15.0; // 山どうしをこの秒数以上離す
 const MAX_PEAKS: usize = 3;
 const URL_MARGIN: i64 = 600; // 音声URLの失効までこの秒数を切ったら取り直す
+#[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+// Mac の WebView は webm より AAC (m4a) のほうが確実に鳴らせる
+const AUDIO_FORMAT: &str = if cfg!(target_os = "macos") { "bestaudio[ext=m4a]/bestaudio" } else { "bestaudio" };
 
 #[derive(Clone)]
 pub struct Stream {
@@ -45,6 +49,37 @@ pub async fn run(program: &str, args: &[&str], timeout: u64) -> Res<(bool, Strin
         })?;
     let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
     Ok((out.status.success(), text(&out.stdout), text(&out.stderr)))
+}
+
+/// 時間のかかるコマンドを、出力を1行ずつ line に渡しながら実行する。終わるのを待ち、最後の行を返す。
+pub async fn run_lines(program: &str, args: &[&str], timeout: u64, mut line: impl FnMut(&str)) -> Res<String> {
+    let mut cmd = Command::new(program);
+    cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).env("PYTHONIOENCODING", "utf-8").kill_on_drop(true);
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let mut child = cmd.spawn().map_err(|e| format!("{program} を実行できません: {e}"))?;
+    let (Some(out), Some(mut errors)) = (child.stdout.take(), child.stderr.take()) else {
+        return Err(format!("{program} の出力を読めません"));
+    };
+    let work = async {
+        let mut lines = BufReader::new(out).lines();
+        let mut last = String::new();
+        let mut stderr = vec![];
+        let read = async {
+            while let Some(l) = lines.next_line().await.map_err(err)? {
+                line(&l);
+                last = l;
+            }
+            Ok::<_, String>(())
+        };
+        let (read, _) = tokio::join!(read, errors.read_to_end(&mut stderr));
+        read?;
+        match child.wait().await.map_err(err)?.success() {
+            true => Ok(last),
+            false => Err(String::from_utf8_lossy(&stderr).trim().lines().last().unwrap_or("理由は分かりません").to_string()),
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(timeout), work).await.map_err(|_| format!("{program} が {timeout} 秒たっても終わりません"))?
 }
 
 async fn ytdlp(args: &[&str]) -> Res<Value> {
@@ -114,7 +149,7 @@ impl YouTube {
     async fn fetch(&self, key: &str, video_id: &str) -> Res<Video> {
         let url = format!("https://www.youtube.com/watch?v={video_id}");
         let _slot = self.slots.acquire().await.map_err(err)?;
-        let j = ytdlp(&["-j", "--no-playlist", "--no-warnings", "-f", "bestaudio", &url]).await?;
+        let j = ytdlp(&["-j", "--no-playlist", "--no-warnings", "-f", AUDIO_FORMAT, &url]).await?;
         let stream_url = j["url"].as_str().ok_or("音声URLがありません")?.to_string();
         let headers = j["http_headers"]
             .as_object()

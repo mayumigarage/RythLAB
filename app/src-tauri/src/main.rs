@@ -18,6 +18,7 @@ use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
+const PYTHON: &str = if cfg!(windows) { "python" } else { "python3" };
 const SAME_LENGTH: f64 = 3.0; // 長さの差がこの秒数以内なら、YouTube と Spotify の再生位置は同じとみなす
 
 pub struct App {
@@ -82,9 +83,11 @@ fn load_user(app: Ctx) -> Res<Value> {
         "likes": app.db.likes()?,
         "playlists": app.db.playlists()?,
         "chorus": app.db.chorus_keys()?,
+        "heard": app.db.heard()?,
         "videos": app.db.video_summaries()?,
-        "on_spotify": app.db.spotify_keys()?,
+        "on_spotify": app.db.spotify_lengths()?,
         "local": local,
+        "artist_states": app.db.artist_states()?,
         "spotify_reason": app.spotify.unavailable_reason(),
     }))
 }
@@ -299,9 +302,39 @@ async fn rebuild_catalog(app: Ctx<'_>) -> Res<String> {
     let out = app.db.data_dir.join("catalog.db");
     let args = [script.to_string_lossy().into_owned(), "--out".into(), out.to_string_lossy().into_owned()];
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let (ok, stdout, stderr) = youtube::run("python", &args, 300).await?;
+    let (ok, stdout, stderr) = youtube::run(PYTHON, &args, 300).await?;
     let last = |s: &str| s.trim().lines().last().unwrap_or("").to_string();
     if ok { Ok(last(&stdout)) } else { Err(format!("曲データを作れませんでした: {}", last(&stderr))) }
+}
+
+/// 1組のアーティストの全曲を取って、曲データに足す（1〜3分かかる）。progress に途中経過を送り、その人の曲を返す。
+/// apple・mb は人が選んだ ID（カンマ区切り）。無ければ曲名の一致で本人を決める。
+#[tauri::command]
+async fn fetch_artist(app: Ctx<'_>, name: String, apple: Option<String>, mb: Option<String>, progress: tauri::ipc::Channel<String>) -> Res<Value> {
+    run_fetch_artist(&app, &["--apple", &apple.unwrap_or_default(), "--mb", &mb.unwrap_or_default(), "--", &name], progress).await
+}
+
+/// 手動で追加するときの候補（同名の別人がいるので、本人は人が選ぶ）。
+#[tauri::command]
+async fn find_artists(app: Ctx<'_>, name: String, progress: tauri::ipc::Channel<String>) -> Res<Value> {
+    run_fetch_artist(&app, &["--find", "--", &name], progress).await
+}
+
+#[tauri::command(async)]
+fn set_artist_state(app: Ctx, name: String, state: Option<String>) -> Res<()> {
+    app.db.set_artist_state(&name, state.as_deref())
+}
+
+async fn run_fetch_artist(app: &App, args: &[&str], progress: tauri::ipc::Channel<String>) -> Res<Value> {
+    let script = app.root.join("db").join("import").join("fetch_artist.py");
+    let (script, data) = (script.to_string_lossy(), app.db.data_dir.to_string_lossy());
+    let last = youtube::run_lines(PYTHON, &[&[&*script, "--data", &*data], args].concat(), 1800, |l| {
+        if !l.starts_with('{') {
+            let _ = progress.send(l.to_string());
+        }
+    })
+    .await?;
+    serde_json::from_str(&last).map_err(|_| "取得の結果を読めませんでした".into())
 }
 
 #[tauri::command(async)]
@@ -317,7 +350,20 @@ fn open_data_dir(handle: tauri::AppHandle, app: Ctx) -> Res<()> {
     handle.opener().open_path(app.db.data_dir.to_string_lossy(), None::<&str>).map_err(err)
 }
 
+/// Mac で Finder から起動したアプリにはシェルの PATH が渡らないので、yt-dlp と python3 の置き場所を足す。
+#[cfg(target_os = "macos")]
+fn extend_path() {
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    let mut dirs = vec![PathBuf::from("/opt/homebrew/bin"), PathBuf::from("/usr/local/bin"), home.join(".local/bin")];
+    dirs.extend(std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()));
+    if let Ok(path) = std::env::join_paths(dirs) {
+        std::env::set_var("PATH", path);
+    }
+}
+
 fn main() {
+    #[cfg(target_os = "macos")]
+    extend_path();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(w) = app.get_webview_window("main") {
@@ -339,7 +385,7 @@ fn main() {
             load_catalog, load_user, set_setting, song_detail, resolve, spotify_player, spotify_pair, set_chorus, set_like,
             add_history, load_history, clear_history, search_videos, pin_video, forget_video, set_no_spotify,
             create_playlist, add_to_playlist, arrange_playlist, rename_playlist, delete_playlist, load_playlists,
-            export_playlist, import_playlist, tool_status, update_ytdlp, rebuild_catalog, open_url, open_data_dir,
+            export_playlist, import_playlist, tool_status, update_ytdlp, rebuild_catalog, fetch_artist, find_artists, set_artist_state, open_url, open_data_dir,
         ])
         .build(tauri::generate_context!())
         .expect("RythLAB を起動できません")

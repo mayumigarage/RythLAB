@@ -1,8 +1,9 @@
 // ショート再生の画面。縦長の1曲を、ホイール・↑↓・縦のドラッグで送る。
-import { store, thumbOf, coverOf, hueOf, KIND } from "./store.js";
+import { store, thumbOf, coverOf, hueOf, KIND, KINDS, inKind } from "./store.js";
 import { $, h, icon, iconButton, fmt, menuAt, toast, fill } from "./dom.js";
 import { player } from "./player.js";
-import { addToPlaylist, songMenu, toggleLike, tagsOf } from "./songs.js";
+import { conditions, matcher, openFilter, triChips, wantsHeard } from "./filters.js";
+import { addToPlaylist, songMenu, toggleLike, tagsOf, openArtist, artistChips } from "./songs.js";
 
 const el = $("shorts");
 const stage = h("div.stage", { role: "group", "aria-label": "ショート再生" });
@@ -15,36 +16,64 @@ let drag = null;
 const GROUPS = () => [...store.games.map(g => g.name), "同人", "関連曲", ...(store.localKeys.size ? ["ローカル"] : [])];
 const inGroup = (s, g) => g === "同人" ? s.kind === KIND.CIRCLE || s.labels.length > 0 : g === "関連曲" ? s.kind === KIND.RELATED : s.games.includes(g);
 
+/** 「くわしく絞り込む」の条件。流す曲（おまかせ・いいねなど）ごとに別々に覚える。 */
+const moreOf = f => f.more[f.from] ?? {};
+
+const random = f => f.from === "random" || f.from === "chorus";
+const groupsOf = f => f.games.length ? f.games : GROUPS().filter(g => g !== "関連曲");
+const inFeedGroup = (s, g, f) => inGroup(s, g) && (g !== "同人" || !f.label || s.labels.includes(f.label));
+
+/** くわしい絞り込みをかける前の、流す候補の曲。 */
+function candidates(f) {
+  if (f.from === "likes") return store.likedSongs();
+  if (f.from === "playlist") return store.playlist(f.playlist)?.songs ?? [];
+  if (f.from === "artist") return store.artistSongs(f.artist).filter(inKind[f.artistKind]);
+  const groups = groupsOf(f);
+  return store.songs.filter(s => !store.blockOf(s) && (f.all || s.target) && (f.from !== "chorus" || s.chorus)
+    && !f.noGames.some(g => inGroup(s, g)) && groups.some(g => inFeedGroup(s, g, f)));
+}
+
 /** 設定の条件から、次の曲を n 曲ずつ返す関数を作る。 */
 function makeFeed() {
   const f = store.settings.feed;
-  const ok = s => store.playable(s);
-  if (f.from === "likes" || f.from === "playlist") {
-    const list = (f.from === "likes" ? store.likedSongs() : store.playlist(f.playlist)?.songs ?? []).filter(ok);
-    let rest = [];
+  const match = matcher(moreOf(f)), ok = s => store.playable(s) && match(s);
+  if (!random(f)) {
+    const order = songs => f.shuffle || f.from === "artist" ? shuffled(songs) : songs.slice();
+    const done = new Set();   // この周で出した曲
+    let list = [], rest = [], known = -1;
     return n => {   // 最後まで行ったら先頭に戻る
+      if (known !== store.version) {   // 初回と、曲が増えたとき、無効・削除を変えたとき
+        known = store.version;
+        list = candidates(f).filter(ok);
+        rest = order(list.filter(s => !done.has(s)));
+      }
       const out = [];
       while (out.length < n && list.length) {
-        if (!rest.length) rest = f.shuffle ? shuffled(list) : list.slice();
-        out.push(...rest.splice(0, n - out.length));
+        if (!rest.length) { rest = order(list); done.clear(); }
+        for (const s of rest.splice(0, n - out.length)) { out.push(s); done.add(s); }
         if (list.length < n) break;
       }
       return out;
     };
   }
-  const pool = store.songs.filter(s => (f.all || s.target) && ok(s) && (f.from !== "chorus" || s.chorus));
-  const groups = f.games.length ? f.games : GROUPS().filter(g => g !== "関連曲");
-  let sets = groups.map(g => pool.filter(s => inGroup(s, g) && (g !== "同人" || !f.label || s.labels.includes(f.label)))).filter(g => g.length);
+  const pool = candidates(f).filter(ok);
+  const skip = s => store.blockOf(s) || f.from === "random" && f.skipHeard && s.plays && !wantsHeard(moreOf(f));   // サビ記録済みなどは、聴いた曲を流すためのもの
+  let sets = groupsOf(f).map(g => pool.filter(s => inFeedGroup(s, g, f))).filter(g => g.length);
   if (!f.balance || f.from === "chorus") sets = [[...new Set(sets.flat())]];
-  const seen = new Set();
-  const total = new Set(sets.flat()).size;
+  const seen = new Set();   // 複数の機種にある曲を、2回出さない
+  let decks = [];           // 機種ごとに、まぜた曲の山。上から1曲ずつ取る
   return n => {
     const out = [];
-    for (let tries = 0; out.length < n && total && tries < n * 40; tries++) {
-      if (seen.size >= total) seen.clear();   // 全部流したら、また最初から
-      const set = sets[Math.floor(Math.random() * sets.length)];
-      const s = set?.[Math.floor(Math.random() * set.length)];
-      if (s && !seen.has(s)) { seen.add(s); out.push(s); }
+    while (out.length < n) {
+      decks = decks.filter(d => d.length);
+      if (!decks.length) {   // 全部流したら、また最初から（聴いた曲は除く）
+        if (out.length) break;
+        seen.clear();
+        decks = sets.map(set => shuffled(set.filter(s => !skip(s) && ok(s)))).filter(d => d.length);
+        if (!decks.length) break;
+      }
+      const s = decks[Math.floor(Math.random() * decks.length)].pop();
+      if (!seen.has(s) && !skip(s)) { seen.add(s); out.push(s); }
     }
     return out;
   };
@@ -63,12 +92,15 @@ function start(autoplay = true) {
   draw();
 }
 
-/** 条件を決めてショートを始める（プレイリストなど、ほかの画面から）。 */
-export function startShorts(feed) {
-  if (feed) store.set("feed", { ...store.settings.feed, ...feed });
+/** 条件を決めてショートを始める（プレイリストなど、ほかの画面から）。more はくわしい絞り込み。 */
+export function startShorts({ more = {}, ...feed }) {
+  const now = store.settings.feed;
+  store.set("feed", { ...now, ...feed, more: { ...now.more, [feed.from]: more } });
   started = true;
   store.emit("navigate", { view: "shorts", restart: true });
+  if (feed.from === "artist") store.wantArtist(feed.artist);
 }
+store.on("shorts", startShorts);
 
 // ---- 1曲の画面 ----
 
@@ -81,7 +113,7 @@ function makeSlide(song) {
     h("div.about", null,
       h("div.tags", null, tagsOf(song).slice(0, 5).map(t => h("i", null, t))),
       h("h1", null, song.title),
-      h("button.artist", { onclick: () => store.emit("navigate", { view: "library", artist: song.artist }) }, song.artist),
+      h("button.artist", { onclick: () => openArtist(song) }, song.artist),
       h("button.source", { hidden: true })));
   s.song = song;
   paint(s);
@@ -243,7 +275,7 @@ const side = h("div.actions", null,
   action("add", "plus", "追加", "プレイリストに追加（A）", () => player.song && addToPlaylist([player.song])),
   action("peak", "peak", "聴き所", "よく聴かれる所へ。押すたびに次の山へ移る（H）", () => player.jumpPeak()),
   action("chorus", "flag", "サビ", "", () => chorusPressed()),
-  action("full", "full", "フル", "この曲を頭から最後まで聴く（F）", () => player.toggleHold()),
+  action("full", "full", "最後まで", "今の位置から最後まで聴く（F）", () => player.toggleHold()),
   action("more", "more", "その他", "その他の操作", b => player.song && menuAt(b, moreMenu())));
 
 /** 記録が無ければ今の位置を記録し、あればサビへ飛ぶ。 */
@@ -279,7 +311,6 @@ function drawActions() {
   actions.full.disabled = !t;
   actions.full.classList.toggle("on", player.hold);
   actions.full.setAttribute("aria-pressed", String(player.hold));
-  actions.full.label.textContent = player.hold ? "フル再生中" : "フル";
   for (const n of ["like", "add", "more"]) actions[n].disabled = !song;
 }
 
@@ -292,13 +323,16 @@ const panel = h("div.filter-panel", { hidden: true });
 function drawSummary() {
   const f = store.settings.feed, { auto } = store.settings;
   const what = f.from === "likes" ? "いいねした曲" : f.from === "playlist" ? store.playlist(f.playlist)?.name ?? "プレイリスト"
+    : f.from === "artist" ? f.artist
     : (f.games.length ? f.games.length > 2 ? `${f.games[0]} ほか${f.games.length - 1}` : f.games.join("・") : "すべての機種") + (f.from === "chorus" ? "（サビ記録済み）" : "");
-  summary.textContent = `${what} / ${auto ? `${auto}秒` : "最後まで"}`;
+  const n = conditions(moreOf(f)).length + (random(f) ? f.noGames.length : 0);
+  summary.textContent = `${what}${n ? ` ＋条件${n}` : ""} / ${auto ? `${auto}秒` : "最後まで"}`;
 }
 
 function toggleFilter(open = panel.hidden) {
   panel.hidden = !open;
   filterButton.setAttribute("aria-expanded", String(open));
+  picking = false;
   if (open) drawPanel();
 }
 
@@ -307,30 +341,66 @@ function choice(name, value, options, onchange) {
     h("button" + (v === value ? ".on" : ""), { role: "radio", "aria-checked": String(v === value), disabled: off, onclick: () => onchange(v) }, label)));
 }
 
+/** アーティストを探して選ぶ欄。全員を並べると18,000組になるので、入力した名前に合う人だけを出す。 */
+const artistStatus = h("small", { role: "status" });
+function drawArtistStatus() {
+  const { busy, text } = store.fetchStatus(store.settings.feed.artist);
+  fill(artistStatus, busy && h("span.spinner"), text);
+}
+function artistPicker(f, feed) {
+  const found = h("div.chips");
+  const pick = name => { feed({ from: "artist", artist: name, artistKind: "all", more: { ...f.more, artist: {} } }); store.wantArtist(name); };
+  const input = h("input", { type: "search", placeholder: "アーティスト名で探す", "aria-label": "アーティスト名で探す", autocomplete: "off",
+    oninput: () => fill(found, artistChips(input.value, 8, pick)) });
+  input.onkeydown = e => { if (e.key === "Enter" && !e.isComposing) found.querySelector("button")?.click(); };
+  drawArtistStatus();
+  return [f.from === "artist" && h("b", null, f.artist), input, found,
+    f.from === "artist" && h("select", { "aria-label": "曲の種類", onchange: e => feed({ artistKind: e.target.value }) },
+      KINDS.map(([v, text]) => h("option", { value: v, selected: v === f.artistKind }, text))),
+    f.from === "artist" && artistStatus];
+}
+
+let picking = false;   // 「アーティスト」を押して、まだだれも選んでいない
 function drawPanel() {
   const f = store.settings.feed;
   let restart;
   const feed = (change, now = true) => {
+    picking = false;
     store.set("feed", { ...store.settings.feed, ...change });
     drawPanel(); drawSummary();
     clearTimeout(restart);
     if (now) start(started);
   };
   const set = (name, v) => { store.set(name, v); drawPanel(); drawSummary(); seek.time(); };
-  const random = f.from === "random" || f.from === "chorus";
-  fill(panel, 
-    h("section", null, h("h3", null, "流す曲"), choice("流す曲", f.from, [["random", "おまかせ"], ["chorus", "サビ記録済み"], ["likes", "いいね", !store.liked.size], ["playlist", "プレイリスト", !store.playlists.length]],
-      from => feed({ from, playlist: from === "playlist" ? store.playlist(f.playlist)?.id ?? store.playlists[0].id : f.playlist })),
+  const tri = Object.fromEntries([...f.games.map(g => [g, 1]), ...f.noGames.map(g => [g, -1])]);
+  const more = moreOf(f);
+  const openMore = async () => {
+    const before = JSON.stringify(conditions(more));
+    let next = more;
+    await openFilter(more, {
+      skip: random(f) ? ["games"] : [],
+      onchange: v => { next = v; },
+      total: v => { const test = matcher(v); return candidates(f).filter(s => store.playable(s) && test(s)).length; },
+    });
+    if (JSON.stringify(conditions(next)) !== before) feed({ more: { ...f.more, [f.from]: next } });
+    toggleFilter(true);
+  };
+  fill(panel,
+    h("section", null, h("h3", null, "流す曲"), choice("流す曲", picking ? "artist" : f.from, [["random", "おまかせ"], ["chorus", "サビ記録済み"], ["likes", "いいね", !store.liked.size], ["playlist", "プレイリスト", !store.playlists.length], ["artist", "アーティスト"]],
+      from => from === "artist" && !f.artist ? (picking = true, drawPanel()) : feed({ from, playlist: from === "playlist" ? store.playlist(f.playlist)?.id ?? store.playlists[0].id : f.playlist })),
       f.from === "playlist" && h("select", { "aria-label": "プレイリスト", onchange: e => feed({ playlist: +e.target.value }) },
         store.playlists.map(p => h("option", { value: String(p.id), selected: p.id === f.playlist }, `${p.name}（${p.songs.length}）`))),
-      !random && h("label.check", null, h("input", { type: "checkbox", checked: f.shuffle, onchange: e => feed({ shuffle: e.target.checked }) }), "順番をまぜる")),
-    random && h("section", null, h("h3", null, "機種", h("small", null, "選ばなければ、関連曲を除くすべて")),
-      h("div.chips", null, GROUPS().map(g => h("button" + (f.games.includes(g) ? ".on" : ""), { "aria-pressed": String(f.games.includes(g)),
-        onclick: () => feed({ games: f.games.includes(g) ? f.games.filter(x => x !== g) : [...f.games, g] }) }, g))),
+      (picking || f.from === "artist") && artistPicker(f, feed),
+      !random(f) && f.from !== "artist" && h("label.check", null, h("input", { type: "checkbox", checked: f.shuffle, onchange: e => feed({ shuffle: e.target.checked }) }), "順番をまぜる")),
+    random(f) && h("section", null, h("h3", null, "機種", h("small", null, "2回押すと除く。選ばなければ、関連曲を除くすべて")),
+      triChips(GROUPS().map(g => [g, g]), tri, m => feed({ games: Object.keys(m).filter(g => m[g] > 0), noGames: Object.keys(m).filter(g => m[g] < 0) })),
       f.games.includes("同人") && h("select", { "aria-label": "同人レーベル", onchange: e => feed({ label: e.target.value }) },
         h("option", { value: "" }, "すべてのレーベル"), store.labels.map(l => h("option", { value: l.name, selected: l.name === f.label }, `${l.name}（${l.count}）`))),
       h("label.check", null, h("input", { type: "checkbox", checked: f.balance, onchange: e => feed({ balance: e.target.checked }) }), "曲数の多い機種に偏らないようにする"),
+      f.from === "random" && h("label.check", { title: "10秒以上聴いた曲。履歴を消すと、また流れます" }, h("input", { type: "checkbox", checked: f.skipHeard, onchange: e => feed({ skipHeard: e.target.checked }) }), "聴いた曲は流さない"),
       h("label.check", null, h("input", { type: "checkbox", checked: f.all, onchange: e => feed({ all: e.target.checked }) }), "ポップス・ボカロなどの曲も流す")),
+    h("section", null, h("button" + (conditions(more).length ? ".primary" : ""), { onclick: openMore }, icon("filter"), "くわしく絞り込む" + (conditions(more).length ? `（${conditions(more).length}）` : "")),
+      h("small", null, conditions(more).map(c => c.text).join("、") || "BPM・譜面定数・発売日・アーティストなど")),
     h("section", null, h("h3", null, "開始位置"), choice("開始位置", store.settings.startAt, [["chorus", "サビ"], ["peak", "よく聴かれる所"], ["head", "頭から"]], v => set("startAt", v)),
       h("small", null, store.settings.startAt === "head" ? "" : "分からない曲は、よく聴かれる所か曲の真ん中から流します")),
     h("section", null, h("h3", null, "自動で次へ"), choice("自動で次へ", store.settings.auto, [[15, "15秒"], [30, "30秒"], [60, "60秒"], [0, "進まない"]], v => set("auto", v))));
@@ -340,11 +410,16 @@ function drawPanel() {
 
 const track = h("div.track");
 const empty = h("div.stage-empty", { hidden: true }, h("b", null, "流せる曲がありません"), h("span", null, "条件をゆるめてください"), h("button.primary", { onclick: () => toggleFilter(true) }, "流す曲を選ぶ"));
-export const volumeControl = () => {
-  const slider = h("input", { type: "range", min: "0", max: "100", "aria-label": "音量", oninput: e => player.setVolume(+e.target.value) });
+const SOURCE_NAMES = { youtube: "YouTube", spotify: "Spotify" };
+/** 音量のつまみ。source を渡さなければ、いま鳴らしている再生元の音量を動かす。 */
+export const volumeControl = source => {
+  const of = () => source ?? player.volumeOf;
+  const slider = h("input", { type: "range", min: "0", max: "100", oninput: e => player.setVolume(+e.target.value, false, of()) });
   const button = iconButton("volume", "ミュート（M）", () => player.setVolume(player.volume, !player.muted));
   const draw = () => {
-    const v = player.muted ? 0 : player.volume;
+    const v = player.muted ? 0 : player.volumes[of()];
+    slider.title = `${SOURCE_NAMES[of()]} の音量: ${v}`;
+    slider.setAttribute("aria-label", `${SOURCE_NAMES[of()]} の音量`);
     slider.value = v;
     slider.style.setProperty("--v", `${v}%`);
     fill(button, icon(v ? "volume" : "muted"));
@@ -410,6 +485,18 @@ player.on("time", () => {
 });
 store.on("likes", () => el.hidden || drawActions());
 store.on("playlists", drawSummary);
+store.on("artist-state", ({ name, state }) => {
+  const f = store.settings.feed;
+  if (f.from === "artist" && state === "deleted" && store.artistState(f.artist) === "deleted") {   // 流していた人を削除したら「おまかせ」に戻す
+    store.set("feed", { ...f, from: "random", artist: "" });
+    drawSummary();
+    if (player.mode === "short") start(started && !player.paused);
+  } else if (state && random(f) && player.mode === "short" && player.song) {
+    player.dropUpcoming(s => store.blockOf(s));
+    if (store.blockOf(player.song)) player.go(1);
+  }
+});
+store.on("fetch", () => panel.hidden || drawArtistStatus());
 
 export const shortsView = {
   el,

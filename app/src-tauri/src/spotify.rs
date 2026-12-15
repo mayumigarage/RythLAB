@@ -16,7 +16,7 @@ use std::time::Duration;
 
 const DEVICE_NAME: &str = "RythLAB";
 const MARKET: &str = "JP";
-const MATCH_VERSION: i64 = 1; // 曲の照合の仕方を変えたら上げる（調べ済みの曲も調べ直す）
+const MATCH_VERSION: i64 = 2; // 曲の照合の仕方を変えたら上げる（調べ済みの曲も調べ直す）
 const PAIR_TIMEOUT: u64 = 180;
 const KEYS: [&str; 4] = ["SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_SOLOIST_KEY", "SOLOIST_PATH"];
 
@@ -56,11 +56,19 @@ fn load_env(path: &Path) -> HashMap<String, String> {
 
 /// ログイン情報が入るので、リポジトリの外に置く（試作と同じ場所）
 fn data_dir() -> PathBuf {
-    PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join("RythLAB").join("soloist")
+    let var = |name: &str| PathBuf::from(std::env::var_os(name).unwrap_or_default());
+    let base = if cfg!(target_os = "macos") { var("HOME").join("Library").join("Application Support") } else { var("LOCALAPPDATA") };
+    base.join("RythLAB").join("soloist")
 }
 
+/// 客演の表記。Spotify は曲名に (feat. X) を付けるが、曲データではアーティスト欄にあることが多い
+static FEATURING: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\s*(?:[(（\[]\s*(?:feat\.?|ft\.)[^)）\]]*[)）\]]|\s(?:-\s*)?(?:feat\.|ft\.)\s[^(（\[]*?(?=\s*(?:$|[(（\[]|-\s)))").unwrap()
+});
+
 fn without_version(title: &str) -> String {
-    match_key(&SAME_VERSION.replace(title, ""))
+    let title = FEATURING.replace_all(title, "");
+    match_key(&SAME_VERSION.replace(&title, ""))
 }
 
 /// 検索結果（順位順）から、曲名が同じでアーティストが重なる曲を選ぶ。
@@ -94,7 +102,7 @@ impl Spotify {
         if !missing.is_empty() {
             return Some(format!(".env に {} がありません", missing.join(", ")));
         }
-        (!Path::new(self.env("SOLOIST_PATH")).is_file()).then(|| "SOLOIST_PATH の場所に soloist.exe がありません".into())
+        (!Path::new(self.env("SOLOIST_PATH")).is_file()).then(|| "SOLOIST_PATH の場所に Soloist がありません".into())
     }
 
     // ---- 曲の検索 ----
@@ -287,5 +295,14 @@ mod tests {
         assert!(pick_track(&items, "Song", "Baz").is_none());
         let blocked = json!({"uri": "5", "name": "Song", "is_playable": false, "artists": [{"name": "Foo"}]});
         assert!(pick_track(&[blocked], "Song", "Foo").is_none());
+    }
+
+    #[test]
+    fn 客演の表記の違いは同じ曲とみなす() {
+        for name in ["Song (feat. Bar)", "Song [ft. Bar]", "Song feat. Bar", "Song - feat. Bar", "Song (feat. Bar) - Original Mix"] {
+            assert_eq!(without_version(name), "song", "{name}");
+        }
+        assert_eq!(without_version("Song feat. Bar (Foo Remix)"), without_version("Song (Foo Remix)"));
+        assert_ne!(without_version("Song (feat. Bar) [Remix]"), "song");
     }
 }

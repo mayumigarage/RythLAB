@@ -4,6 +4,8 @@ import { store } from "./store.js";
 
 const LOAD_TIMEOUT = 8000;    // この時間で再生が始まらなければ失敗（呼び出し側で YouTube に切り替える）
 const RELINK_WAIT = 3000;     // 指定と違う URI で始まった曲は、この時間が過ぎたら同じ曲とみなす
+const SKIP_WAIT = 1500;       // 先にキューへ入れた曲が、この時間で始まらなければ、曲を直接指定し直す
+const COVER_SIZES = ["xlarge", "large", "default", "small"];
 
 export class SpotifyPlayer extends EventTarget {
   constructor() {
@@ -19,6 +21,7 @@ export class SpotifyPlayer extends EventTarget {
     this.volume = 100;
     this.token = 0;
     this.used = false;
+    this.cued = null;         // Soloist のキューに入れてある、次の曲の URI（先に読み込ませるため）
     setInterval(() => this.tick(), 250);
   }
 
@@ -38,6 +41,7 @@ export class SpotifyPlayer extends EventTarget {
     ws.onclose = () => {
       if (this.ws !== ws) return;
       this.ws = null;
+      this.cued = null;
       this.status = "idle";
       if (this.track) { this.track = null; this.dispatchEvent(new Event("error")); }
     };
@@ -83,6 +87,14 @@ export class SpotifyPlayer extends EventTarget {
     this.startAt = start;
   }
 
+  /** 次の曲を先に渡しておく。キューからは外せないので、一度に入れるのは1曲だけ。 */
+  cue(uri) {
+    if (!this.track) return this.connect().catch(() => {});   // まだ何も鳴らしていなければ、つないでおくだけ
+    if (this.cued) return;
+    this.cued = uri;
+    this.send("add_to_queue", { uri });
+  }
+
   // uri の曲を start 秒から再生する。途中で別の曲に切り替えられた場合は、何もせず終わる。
   async load(uri, start) {
     const token = ++this.token;
@@ -98,12 +110,25 @@ export class SpotifyPlayer extends EventTarget {
     // 開始位置を指定して再生できないので、移動するまで音を消して曲の頭が聞こえないようにする
     this.send("set_volume", { volume: start > 0 ? 0 : this.volume });
     this.send("activate");
-    this.send("play", { uri });
+    const { cued } = this;
+    this.cued = null;
+    let skipped = cued === uri;
+    if (skipped) {
+      // 前の曲が終わって、もうキューの曲に進んでいることもある
+      if (before === uri) this.send("seek", { position_ms: 0 }); else this.send("skip_next");
+      this.send("play");
+    } else {
+      if (cued && before !== cued) this.send("skip_next");   // 使わなくなったキューの曲を片付ける
+      this.send("play", { uri });
+    }
     let asked = 0;
     const started = await this.waitFor(
       () => token !== this.token || (this.status === "playing" && this.item
         && (this.item.uri === uri || (Date.now() - began > RELINK_WAIT && this.item.uri !== before))),
-      passed => { if (passed - asked >= 500) { asked = passed; this.send("get_state"); } });
+      passed => {
+        if (skipped && passed >= SKIP_WAIT && this.item?.uri !== uri) { skipped = false; this.send("play", { uri }); }
+        if (passed - asked >= 500) { asked = passed; this.send("get_state"); }
+      });
     if (token !== this.token) return;
     if (!started) {
       this.send("set_volume", { volume: this.volume });
@@ -155,7 +180,12 @@ export class SpotifyPlayer extends EventTarget {
     if (this.used) this.send("set_volume", { volume: v });
   }
 
-  get cover() { return this.item?.decorations?.visual_identity?.cover?.[0]?.url; }
+  // ジャケットは大きさ違いが並ぶ。並び順は決まっていないので、size を見て一番大きいものを使う
+  get cover() {
+    const list = this.item?.decorations?.visual_identity?.cover ?? [];
+    for (const size of COVER_SIZES) { const c = list.find(c => c.size === size); if (c) return c.url; }
+    return list[0]?.url;
+  }
 
   tick() {
     if (!this.track) return;

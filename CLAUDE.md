@@ -29,6 +29,8 @@ python db/import/find_circle_albums.py labels       # 同人レーベル (circle
 python db/import/find_circle_albums.py artists      # 確定アーティストの MusicBrainz ID を mb_artists.json に追記
 python db/import/find_circle_albums.py albums       # 同人レーベル・企画盤のアルバムを raw_local/circle_albums.md に出力 (--max で曲目取得数、--from で経路。参加アルバムは既定で除く)
 python db/import/build_app_db.py                    # アプリが読む曲 DB raw_local/catalog.db を作る（取得済みの JSON から。ネットには出ない）
+python db/import/fetch_artist.py "t+pazolite"        # 1組の全曲を Apple と MusicBrainz から取り、catalog.db に足す（2〜3分。アプリがアーティストを開いたときに呼ぶ）
+python db/import/fetch_artist.py --find "名前"       # 手動で追加するときの候補だけを出す。選んだ ID は --apple・--mb で渡す
 python prototype/shorts/server.py                   # ショート再生の試作。http://localhost:8765/ を開く（曲一覧は /songs。yt-dlp が要る）
 ```
 
@@ -48,8 +50,9 @@ cd src-tauri && cargo test            # 全テスト。1つだけなら cargo te
 ## アプリの構成（`app/`）
 
 - `src-tauri/src/`: `main.rs`（画面から呼ぶコマンド）、`db.rs`（保存データ）、`youtube.rs`（yt-dlp）、`pick.rs`（動画選び）、`spotify.rs`（検索と Soloist の起動）、`stream.rs`（音声の中継 `http://stream.localhost/yt/<key>`）、`local.rs`（ローカルファイル）、`text.rs`（表記寄せと曲の ID）。
-- `ui/`: ビルド無しの素の HTML / CSS / ES モジュール。`store.js`（データと設定）、`player.js`（再生。ショートと通常再生で共用）、`shorts.js`、`songs.js`（曲の一覧とメニュー）、`views.js`（曲・アルバム・いいね・プレイリスト・履歴・設定）、`main.js`（全体）。要素は `dom.js` の `h()` で作り、`innerHTML` は使わない。
-- データは `raw_local/` の2つの SQLite。`catalog.db` は曲データ（`build_app_db.py` で作り直せる）、`user.db` はいいね・プレイリスト・サビ記録・動画の対応・履歴・設定（**作り直せないので消さない**）。`user.db` は初回起動時に試作の JSON を一度だけ取り込む。以後、試作とは共有しない。
+- `ui/`: ビルド無しの素の HTML / CSS / ES モジュール。`store.js`（データと設定）、`player.js`（再生。ショートと通常再生で共用）、`shorts.js`、`songs.js`（曲の一覧とメニュー）、`filters.js`（くわしい絞り込み。条件の判定と小窓。一覧とショートで共用）、`views.js`（曲・アルバム・いいね・プレイリスト・履歴・設定）、`main.js`（全体）。要素は `dom.js` の `h()` で作り、`innerHTML` は使わない。
+- Mac（Apple Silicon）でもビルドする。画面は WebKit になるので、中継の URL は `convertFileSrc` で作り、修飾キーは ⌘ も受ける。OS で違う所は `cfg` で分ける（Python のコマンド名、yt-dlp の音声の形式、Soloist のデータの場所）。手順は `README.md` の「Mac で使う」。
+- データは `raw_local/` の2つの SQLite。`catalog.db` は曲データ（`build_app_db.py` で作り直せる）、`user.db` はいいね・プレイリスト・サビ記録・動画の対応・履歴・設定・無効や削除にしたアーティスト（**作り直せないので消さない**）。`user.db` は初回起動時に試作の JSON を一度だけ取り込む。以後、試作とは共有しない。
 - 曲の ID は `build_app_db.py` の `song_key` と `text.rs` の `song_key` で同じ計算。動画選びは `pick_video.py` と `pick.rs` が同じ判定。変えるときは両方直す。動画の選び方を変えたら `PICK_VERSION` も上げる。
 - 動作確認で自分のデータを使いたくないときは、環境変数 `RYTHLAB_DATA`（データの場所）・`RYTHLAB_ENV`（.env）で別の場所を指す。
 
@@ -58,7 +61,7 @@ cd src-tauri && cargo test            # 全テスト。1つだけなら cargo te
 1. `db/import/raw/` (コミット済み): CHUNITHM (`chunirec`) / maimai / オンゲキの JSON。UTF-8 BOM 付き (`utf-8-sig` で読む)。曲は `meta` と `data` (譜面) を持つ。
 2. `db/import/raw_local/` (gitignore): `fetch_other_games.py`（公式サイト）と `fetch_unofficial_games.py`（非公式データ）が取得する `{title, artist, genres}` の JSON と、集計結果の `artist_counts.csv`。
 3. `count_artists.py`: 両方を読み、連名を分割し、表記を NFKC + 空白除去 + casefold で寄せて集計する。別名義（かめりあ / Camellia など）は統合しない。
-4. `build_app_db.py`: 機種収録曲・同人曲・関連曲（`artist_songs.json` の「曲名一致」だけ）を1つにまとめ、アプリ用の `catalog.db` を作る。
+4. `build_app_db.py`: 機種収録曲・同人曲・関連曲（`artist_songs.json` の「曲名一致」だけ）、アプリで選んだアーティストの全曲（`raw_local/artist_full/`。`fetch_artist.py` が作る。ある人は `artist_songs.json` の代わりに使う）を1つにまとめ、アプリ用の `catalog.db` を作る。
 5. `docs/artist-candidates*.md`: 集計結果をもとに**人が確認して** `[x]` を付ける候補表。確定欄を勝手に変えない。
 
 「対象曲」は、ポップス系・ボカロ系のジャンルの曲を除いた曲（オリジナル系のジャンルも持つ曲は残す。ジャンル情報が無いタイトルは全曲が対象。2026-12-09 決定）。機種ごとの除外ジャンルは `count_artists.py` の `EXCLUDE_GENRES`・`KEEP_GENRES` にある。変えるときは `docs/decisions.md` と `docs/artist-candidates-all.md` の記述も合わせる。
@@ -71,12 +74,12 @@ cd src-tauri && cargo test            # 全テスト。1つだけなら cargo te
 - osu! も対象タイトルに含めるが、オリジナル曲のみ。osu! の Featured Artist（osu! 公認のオリジナル曲）だけを取り、一般の譜面（ライセンス曲・カバー）は取らない（2026-12-09 決定）。
 - 取得した曲リスト（`raw_local/`）はコミットしない。
 - 営利利用・配布・公開はしない。ジャケット画像と BPM は Win版では使ってよいが、卒制版の DB には入れない。
-- DB の接続情報は `.env` に置く。
+- 接続情報やキーは `.env` に置く。
 
 ## 構成の決定事項
 
 - Tauri **v2**（v1 の書き方を混ぜない）。yt-dlp の音声の再生・途中から再生・自動再生を Windows 上の Tauri で確認済み（2026-12-14）なので、Electron にはしない。
-- 曲 DB はロリポップ MySQL（卒制版とは別の DB）にする予定だが未着手。いまは手元の SQLite（上記）。`artists` テーブルで表記ゆれを束ね、「機種収録曲」と「関連曲」を区別する。
+- 曲 DB は、とりあえずローカルの SQLite（上記）を使う（2026-12-14 決定。ロリポップ MySQL に移すかは未定。卒制版の DB とは分ける）。`artists` テーブルで表記ゆれを束ね、「機種収録曲」と「関連曲」を区別する。
 - YouTube の動画 ID と音声は yt-dlp で取得し、アプリ自身のプレーヤーで再生する（埋め込みは使わない。2026-12-09 決定）。再生は Spotify が基本で、無い曲を yt-dlp にする（2026-12-11 決定。公式の Spotify Soloist + Web API。Premium が前提。規約に反することは承知の上）。Spotify が止められても YouTube だけで使える状態を保つ。Spotify の検索結果の中身は AI に読ませない（コンソール・ログに出さない）。
 
 ## 文書

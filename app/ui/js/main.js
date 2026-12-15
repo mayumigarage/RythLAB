@@ -1,8 +1,8 @@
 // 全体の組み立て: 左のメニュー、画面の切り替え、下の再生バー、右の引き出し（再生リスト・詳細）、キーボード。
 import { store } from "./store.js";
-import { $, h, icon, iconButton, fmt, count, toast, menu, fill } from "./dom.js";
+import { $, h, icon, iconButton, fmt, count, toast, menu, fill, MOD } from "./dom.js";
 import { player } from "./player.js";
-import { thumb, heart, toggleLike, addToPlaylist, newPlaylist, songMenu, chooseVideo } from "./songs.js";
+import { thumb, heart, openArtist, toggleLike, addToPlaylist, newPlaylist, songMenu, chooseVideo } from "./songs.js";
 import { shortsView, makeSeek, volumeControl, markChorus, startShorts } from "./shorts.js";
 import { views, importPlaylist } from "./views.js";
 
@@ -72,7 +72,7 @@ const bar = {
 };
 $("bar").append(bar.now,
   h("div.transport", null,
-    h("div.buttons", null, bar.shuffle, iconButton("prev", "前の曲（Ctrl+←）", () => player.prev()), bar.play, iconButton("next", "次の曲（Ctrl+→）", () => player.next()), bar.repeat),
+    h("div.buttons", null, bar.shuffle, iconButton("prev", `前の曲（${MOD}←）`, () => player.prev()), bar.play, iconButton("next", `次の曲（${MOD}→）`, () => player.next()), bar.repeat),
     h("div.line", null, bar.cur, seek.el, bar.dur)),
   h("div.extra", null, bar.info, bar.queue, volumeControl()));
 
@@ -80,7 +80,7 @@ function drawBar() {
   const { song, track } = player;
   $("bar").classList.toggle("idle", !song);
   fill(bar.now, ...(song ? [thumb(song), h("div", null, h("b", { title: song.title }, song.title),
-    h("button.artist", { onclick: () => navigate({ view: "library", artist: song.artist }) }, song.artist),
+    h("button.artist", { onclick: () => openArtist(song) }, song.artist),
     h("small" + (player.message ? ".error" : ""), { title: player.message || null }, player.loading ? "曲を探しています…" : player.message || (track && { spotify: "Spotify", youtube: "YouTube", local: "ローカルファイル" }[track.source]) || "")),
     heart(song)] : [h("p.note", null, "曲を選ぶと、ここに出ます")]));
   fill(bar.play, player.loading ? h("span.spinner") : icon(player.paused ? "play" : "pause"));
@@ -123,7 +123,7 @@ async function drawDrawer() {
 function detailBody(song, d) {
   const item = (name, ...value) => h("div", null, h("dt", null, name), h("dd", null, ...value));
   const v = d.video;
-  const artists = [...new Set([song.artist, ...d.artists])];
+  const artists = [...new Set([...song.artists, ...song.links])];
   return [
     thumb(song, "large"), h("h3", null, song.title), h("p", null, song.artist),
     h("div.buttons", null, heart(song), h("button", { onclick: () => addToPlaylist([song]) }, icon("plus"), "追加"),
@@ -176,6 +176,10 @@ store.on("setting", name => {
   if (name === "repeat") drawBar();
   if (name === "source") { player.reload(); visibleList()?.draw(); }
 });
+store.on("artist", ({ name, added, error }) => {
+  if (error) toast(`「${name}」の全曲を取得できませんでした: ${error}`, { error: true });
+  else toast(added > 0 ? `「${name}」の曲が${count(added)}曲増えました` : `「${name}」の曲は増えませんでした`);
+});
 store.on("loaded", () => { for (const v of new Set(Object.values(views))) v.ready?.(); drawMenu(); });
 const drawTheme = () => { document.documentElement.dataset.theme = store.settings.theme; };
 
@@ -185,13 +189,14 @@ addEventListener("keydown", e => {
   const t = e.target;
   if (document.querySelector("dialog[open]") || t.matches("input:not([type=range]):not([type=checkbox]), select, textarea")) return;
   const k = e.key.toLowerCase();
-  if (e.ctrlKey && k === "f" || k === "/" && !e.ctrlKey) {
+  const mod = e.ctrlKey || e.metaKey;   // Mac は ⌘
+  if (mod && k === "f" || k === "/" && !mod) {
     e.preventDefault();
     if (!all[here.view].focus) navigate({ view: "library" });
     return all[here.view].focus();
   }
   if (e.altKey) { if (k === "arrowleft") { e.preventDefault(); goBack(); } return; }
-  if (e.ctrlKey) {
+  if (mod) {
     if (k === "arrowright") player.next(); else if (k === "arrowleft") player.prev(); else return;
     return e.preventDefault();
   }
@@ -229,7 +234,9 @@ drawMenu();
 drawBar();
 store.load().then(() => {
   drawTheme();
-  player.setVolume(store.settings.volume);
+  player.volumes = { ...store.settings.volumes };
+  player.volumeOf = store.usesSpotify ? "spotify" : "youtube";
+  player.setVolume(player.volume);
   store.emit("loaded");
   $("loading").remove();
   navigate({ view: store.songs.length ? "shorts" : "library" }, { back: true });

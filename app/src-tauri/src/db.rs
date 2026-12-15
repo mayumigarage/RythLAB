@@ -1,6 +1,6 @@
 //! 保存データ。曲は catalog.db（build_app_db.py が作る。読むだけ）、
 //! いいね・プレイリスト・サビ記録・動画の対応などは user.db に置く。
-use crate::text::song_key;
+use crate::text::{norm, song_key};
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS videos (
   pinned INTEGER NOT NULL DEFAULT 0);  -- pinned: 自分で選んだ動画
 CREATE TABLE IF NOT EXISTS spotify (key TEXT PRIMARY KEY, uri TEXT, duration REAL, version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS song_prefs (key TEXT PRIMARY KEY, no_spotify INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS artist_states (key TEXT PRIMARY KEY, name TEXT NOT NULL, state TEXT NOT NULL);  -- muted: 無効 / deleted: 削除
 CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, key TEXT NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL, played_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS history_key ON history(key);
 ";
@@ -186,12 +187,13 @@ impl Db {
             }
         }
         let (mut game_names, mut genre_names, mut label_names) = (Names::default(), Names::default(), Names::default());
-        let mut games: HashMap<String, Vec<(usize, usize)>> = HashMap::new();
-        let mut q = con.prepare("SELECT key, game, coalesce(genre,'') FROM song_games ORDER BY rowid")?;
+        let mut games: HashMap<String, Vec<(usize, usize, Value)>> = HashMap::new();
+        let mut q = con.prepare("SELECT key, game, coalesce(genre,''), charts FROM song_games ORDER BY rowid")?;
         let mut rows = q.query([])?;
         while let Some(r) = rows.next()? {
-            let pair = (game_names.id(r.get(1)?), genre_names.id(r.get(2)?));
-            games.entry(r.get(0)?).or_default().push(pair);
+            let charts = r.get::<_, Option<String>>(3)?.and_then(|c| serde_json::from_str(&c).ok()).unwrap_or(Value::Null);
+            let entry = (game_names.id(r.get(1)?), genre_names.id(r.get(2)?), charts);
+            games.entry(r.get(0)?).or_default().push(entry);
         }
         let mut labels: HashMap<String, Vec<usize>> = HashMap::new();
         let mut q = con.prepare("SELECT key, label FROM song_labels")?;
@@ -208,8 +210,29 @@ impl Db {
             album_of.entry(key.clone()).or_insert_with(|| album.clone());
             tracks.entry(album).or_default().push(key);
         }
+        let mut artist_names = Names::default();
+        let mut artists: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut q = con.prepare("SELECT key, name FROM song_artists ORDER BY rowid")?;
+        let mut rows = q.query([])?;
+        while let Some(r) = rows.next()? {
+            artists.entry(r.get(0)?).or_default().push(artist_names.id(r.get(1)?));
+        }
+        // 欄に名前は無いが、その人の曲（別名義など）。前に作った catalog.db には、この2つの表が無い
+        let mut links: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut fetched = serde_json::Map::new();
+        if let Ok(mut q) = con.prepare("SELECT key, name FROM artist_links") {
+            let mut rows = q.query([])?;
+            while let Some(r) = rows.next()? {
+                links.entry(r.get(0)?).or_default().push(artist_names.id(r.get(1)?));
+            }
+            let mut q = con.prepare("SELECT name, fetched, coalesce(note,'') FROM artist_fetches")?;
+            let mut rows = q.query([])?;
+            while let Some(r) = rows.next()? {
+                fetched.insert(r.get(0)?, json!([r.get::<_, String>(1)?, r.get::<_, String>(2)?]));
+            }
+        }
         let mut songs = vec![];
-        let mut q = con.prepare("SELECT key, title, artist, kind, target, release FROM songs")?;
+        let mut q = con.prepare("SELECT key, title, artist, kind, target, release, bpm FROM songs")?;
         let mut rows = q.query([])?;
         while let Some(r) = rows.next()? {
             let key: String = r.get(0)?;
@@ -228,6 +251,9 @@ impl Db {
                 games.remove(&key).unwrap_or_default(),
                 labels.remove(&key).unwrap_or_default(),
                 album_of.remove(&key),
+                r.get::<_, Option<f64>>(6)?,
+                artists.remove(&key).unwrap_or_default(),
+                links.remove(&key).unwrap_or_default(),
             ]));
         }
         let mut albums = vec![];
@@ -242,7 +268,7 @@ impl Db {
         }
         let built: Option<String> =
             con.query_row("SELECT value FROM meta WHERE name='built_at'", [], |r| r.get(0)).optional()?;
-        Ok(json!({"games": game_names.0, "genres": genre_names.0, "labels": label_names.0,
+        Ok(json!({"games": game_names.0, "genres": genre_names.0, "labels": label_names.0, "artists": artist_names.0, "fetched": fetched,
                   "songs": songs, "albums": albums, "built_at": built}))
     }
 
@@ -387,8 +413,39 @@ impl Db {
         rows.collect::<Result<_, _>>().map_err(err)
     }
 
+    /// 一度でも聴いた曲: key -> [回数, 最後に聴いた日時]（「おまかせ」から外すのと、絞り込みに使う）
+    pub fn heard(&self) -> Res<Value> {
+        let con = self.con();
+        let mut q = con.prepare("SELECT key, count(*), max(played_at) FROM history GROUP BY key").map_err(err)?;
+        let rows = q
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, json!([r.get::<_, i64>(1)?, r.get::<_, i64>(2)?]))))
+            .map_err(err)?;
+        Ok(Value::Object(rows.collect::<Result<_, _>>().map_err(err)?))
+    }
+
     pub fn clear_history(&self) -> Res<()> {
         self.con().execute("DELETE FROM history", []).map(drop).map_err(err)
+    }
+
+    // ---- 無効・削除にしたアーティスト ----
+
+    /// [[名前, muted か deleted]]。曲データからは消さず、画面で出さないだけ（元に戻せる。作り直しても残る）。
+    pub fn artist_states(&self) -> Res<Vec<(String, String)>> {
+        let con = self.con();
+        let mut q = con.prepare("SELECT name, state FROM artist_states ORDER BY name").map_err(err)?;
+        let rows = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).map_err(err)?;
+        rows.collect::<Result<_, _>>().map_err(err)
+    }
+
+    pub fn set_artist_state(&self, name: &str, state: Option<&str>) -> Res<()> {
+        let (con, key) = (self.con(), norm(name));
+        match state {
+            Some(s @ ("muted" | "deleted")) => con.execute("INSERT OR REPLACE INTO artist_states VALUES (?,?,?)", [&*key, name, s]),
+            Some(_) => return Err("アーティストの状態が正しくありません".into()),
+            None => con.execute("DELETE FROM artist_states WHERE key=?", [&key]),
+        }
+        .map(drop)
+        .map_err(err)
     }
 
     // ---- プレイリスト ----
@@ -571,9 +628,12 @@ impl Db {
             .map_err(err)
     }
 
-    /// Spotify にあると分かっている曲（YouTube で見つからなくても流せる）
-    pub fn spotify_keys(&self) -> Res<Vec<String>> {
-        self.keys_of("SELECT key FROM spotify WHERE uri IS NOT NULL")
+    /// Spotify にあると分かっている曲（YouTube で見つからなくても流せる）: key -> 長さ
+    pub fn spotify_lengths(&self) -> Res<HashMap<String, Option<f64>>> {
+        let con = self.con();
+        let mut q = con.prepare("SELECT key, duration FROM spotify WHERE uri IS NOT NULL").map_err(err)?;
+        let rows = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).map_err(err)?;
+        rows.collect::<Result<_, _>>().map_err(err)
     }
 
     pub fn no_spotify(&self, key: &str) -> bool {
@@ -619,6 +679,32 @@ mod tests {
         db.delete_playlist(id).unwrap();
         assert!(db.playlist_songs(id).unwrap().is_empty());
         assert!(db.import_playlist("{}").is_err());
+    }
+
+    #[test]
+    fn 聴いた曲は履歴を消すまで残る() {
+        let dir = temp("heard");
+        let db = Db::open(&dir).unwrap();
+        for s in [song("a"), song("b"), song("a")] {
+            db.add_history(&s).unwrap();
+        }
+        drop(db);
+        let db = Db::open(&dir).unwrap();
+        let heard = db.heard().unwrap();
+        assert_eq!((&heard[&song("a").key][0], &heard[&song("b").key][0]), (&json!(2), &json!(1)));
+        db.clear_history().unwrap();
+        assert_eq!(db.heard().unwrap(), json!({}));
+    }
+
+    #[test]
+    fn アーティストの状態は表記が違っても1つ() {
+        let db = Db::open(&temp("artist-state")).unwrap();
+        db.set_artist_state("DJ Noriken", Some("muted")).unwrap();
+        db.set_artist_state("ＤＪ noriken", Some("deleted")).unwrap();
+        assert_eq!(db.artist_states().unwrap(), [("ＤＪ noriken".to_string(), "deleted".to_string())]);
+        assert!(db.set_artist_state("x", Some("?")).is_err());
+        db.set_artist_state("DJ Noriken", None).unwrap();
+        assert!(db.artist_states().unwrap().is_empty());
     }
 
     #[test]

@@ -1,6 +1,9 @@
 // 画面づくりの小さな道具。文字は必ずテキストとして入れる（HTML として解釈させない）。
 export const $ = id => document.getElementById(id);
 
+export const MAC = navigator.userAgent.includes("Mac");
+export const MOD = MAC ? "⌘" : "Ctrl+";   // 画面に出す修飾キーの名前
+
 /** h("button.icon", { onclick }, "文字", 子要素…) */
 export function h(spec, props, ...children) {
   const [tag, ...classes] = spec.split(".");

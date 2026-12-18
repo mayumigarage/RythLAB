@@ -1,0 +1,1130 @@
+{
+ "MASAKI": {
+  "ids": [
+   1447966370
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1447966370,
+    "name": "MASAKI",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/masaki/1447966370",
+    "matched": [
+     "BUCHiGiRE Berserker (Long ver)",
+     "QiXiN MAdN3ss 2153",
+     "QiXiN MAdN3ss 2153 (Cyber MAdN3ss Extended)"
+    ]
+   }
+  ]
+ },
+ "USAO": {
+  "ids": [
+   484358287
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 484358287,
+    "name": "USAO",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/usao/484358287",
+    "matched": [
+     "Azathoth",
+     "BULK UP",
+     "Big Daddy"
+    ]
+   }
+  ]
+ },
+ "REDALiCE": {
+  "ids": [
+   324887284
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 324887284,
+    "name": "REDALiCE",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/redalice/324887284",
+    "matched": [
+     "ALiVE",
+     "ALiVE (Getty Remix)",
+     "Acceleration"
+    ]
+   }
+  ]
+ },
+ "Team Grimoire": {
+  "ids": [
+   1458462970,
+   875502371
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1458462970,
+    "name": "Team Grimoire",
+    "genre": "インストゥルメンタル",
+    "url": "https://music.apple.com/jp/artist/team-grimoire/1458462970",
+    "matched": [
+     "Aphasia",
+     "Arcana Eden",
+     "Arcana Eden (Extended by Laur)"
+    ]
+   },
+   {
+    "id": 875502371,
+    "name": "Team Grimoire",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/team-grimoire/875502371",
+    "matched": [
+     "Dantalion",
+     "Grievous Lady",
+     "Grimoire of Crimson"
+    ]
+   }
+  ]
+ },
+ "t+pazolite": {
+  "ids": [
+   484351853
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 484351853,
+    "name": "t+pazolite",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/t-pazolite/484351853",
+    "matched": [
+     "!!!カオスタイム!!! (Kobaryo's FTN-Remix)",
+     "!!!カオスタイム!!! (Uncut Ed!t!on)",
+     "An indignant world"
+    ]
+   }
+  ]
+ },
+ "Laur": {
+  "ids": [
+   1476214461,
+   1620420144
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1476214461,
+    "name": "Laur",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/laur/1476214461",
+    "matched": [
+     "ATAMA WARUI",
+     "Animosity",
+     "Animosity (Extended)"
+    ]
+   },
+   {
+    "id": 1620420144,
+    "name": "Laur",
+    "genre": "ポップ",
+    "url": "https://music.apple.com/jp/artist/laur/1620420144",
+    "matched": [
+     "Viyella's Tears"
+    ]
+   }
+  ]
+ },
+ "Hiro": {
+  "ids": [],
+  "status": "未定",
+  "candidates": [
+   {
+    "id": 1473065585,
+    "name": "hiro",
+    "genre": "J-Pop",
+    "url": "https://music.apple.com/jp/artist/hiro/1473065585",
+    "matched": []
+   },
+   {
+    "id": 1436689826,
+    "name": "HIRO",
+    "genre": "ロック",
+    "url": "https://music.apple.com/jp/artist/hiro/1436689826",
+    "matched": []
+   },
+   {
+    "id": 875924481,
+    "name": "HIRO",
+    "genre": "フォーク",
+    "url": "https://music.apple.com/jp/artist/hiro/875924481",
+    "matched": []
+   },
+   {
+    "id": 1446585751,
+    "name": "Hiro",
+    "genre": "ヒップホップ／ラップ",
+    "url": "https://music.apple.com/jp/artist/hiro/1446585751",
+    "matched": []
+   },
+   {
+    "id": 1481539652,
+    "name": "Hiro",
+    "genre": "J-Pop",
+    "url": "https://music.apple.com/jp/artist/hiro/1481539652",
+    "matched": []
+   }
+  ]
+ },
+ "Massive New Krew": {
+  "ids": [
+   592351039
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 592351039,
+    "name": "Massive New Krew",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/massive-new-krew/592351039",
+    "matched": [
+     "13 Donkeys",
+     "13 Donkeys (Extended Ver.)",
+     "13 Donkeys (tpz Overheat Remix) [feat. t+pazolite]"
+    ]
+   }
+  ]
+ },
+ "世阿弥": {
+  "ids": [
+   567688848
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 567688848,
+    "name": "世阿弥",
+    "genre": "フィクション",
+    "url": "https://music.apple.com/jp/artist/%E4%B8%96%E9%98%BF%E5%BC%A5/567688848",
+    "matched": [
+     "グルーヴ・リボルバー",
+     "聖者の息吹",
+     "聖者の鼓動"
+    ]
+   }
+  ]
+ },
+ "xi": {
+  "ids": [
+   1046512496,
+   1657524920,
+   201477970
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1046512496,
+    "name": "xi",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/xi/1046512496",
+    "matched": [
+     "ANiMA",
+     "Aiolos",
+     "Aiolos (2022 Remaster)"
+    ]
+   },
+   {
+    "id": 1657524920,
+    "name": "xi",
+    "genre": "アニメ",
+    "url": "https://music.apple.com/jp/artist/xi/1657524920",
+    "matched": [
+     "DOMiNUS_GRAiL",
+     "ULTIM@TE☆BE∀M!! (feat. 初音ミク)",
+     "ULTIM@TE☆BE∀M!! (feat. 初音ミク) [Game Size]"
+    ]
+   },
+   {
+    "id": 201477970,
+    "name": "XI",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/xi/201477970",
+    "matched": [
+     "ANiMA",
+     "Halcyon",
+     "Niflheimr"
+    ]
+   }
+  ]
+ },
+ "かめりあ": {
+  "ids": [
+   566485174
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 566485174,
+    "name": "Camellia",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/%E3%81%8B%E3%82%81%E3%82%8A%E3%81%82/566485174",
+    "matched": [
+     "+ERABY+E CONNEC+10N",
+     "ASIAN VIRTUAL REALITIES (MELTING TOGETHER IN DAZZLING DARKNESS)",
+     "Amor De Verão"
+    ]
+   }
+  ]
+ },
+ "Tatsh": {
+  "ids": [
+   258975772
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 258975772,
+    "name": "Tatsh",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/tatsh/258975772",
+    "matched": [
+     "24th Century BOY",
+     "BLUE ZONE (feat. Kent Alexander)",
+     "Daylight"
+    ]
+   }
+  ]
+ },
+ "M2U": {
+  "ids": [
+   882417950
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 882417950,
+    "name": "M2U",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/m2u/882417950",
+    "matched": [
+     "Body Talk",
+     "Body Talk (feat. Kaicy)",
+     "Dual Fractal"
+    ]
+   }
+  ]
+ },
+ "COSIO": {
+  "ids": [
+   813999783
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 813999783,
+    "name": "COSIO",
+    "genre": "サウンドトラック",
+    "url": "https://music.apple.com/jp/artist/cosio/813999783",
+    "matched": [
+     "Black MInD",
+     "COSMIC AIR WAY -Trans Mountain Express MIX-(ダライアス)"
+    ]
+   }
+  ]
+ },
+ "ginkiha": {
+  "ids": [
+   744935931
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 744935931,
+    "name": "ginkiha",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/ginkiha/744935931",
+    "matched": [
+     "APELIOTES",
+     "Auxesia",
+     "Auxesia (Extended Ver.)"
+    ]
+   }
+  ]
+ },
+ "P*Light": {
+  "ids": [
+   6265909
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 6265909,
+    "name": "P*Light",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/p-light/6265909",
+    "matched": [
+     "ADAM",
+     "ADAM (Extended Ver.)",
+     "BOOM! BOOM!! BOOM!!! (feat. mow*2) [One More Turn MIX]"
+    ]
+   }
+  ]
+ },
+ "大谷智哉": {
+  "ids": [
+   318119579
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 318119579,
+    "name": "Tomoya Ohtani",
+    "genre": "サウンドトラック",
+    "url": "https://music.apple.com/jp/artist/tomoya-ohtani/318119579",
+    "matched": [
+     "Fist Bump - Instrumental ver.",
+     "I’m Here (feat. Merry Kirk-Holmes)",
+     "I’m Here - Instrumental"
+    ]
+   }
+  ]
+ },
+ "削除": {
+  "ids": [
+   499809097
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 499809097,
+    "name": "削除",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/%E5%89%8A%E9%99%A4/499809097",
+    "matched": [
+     "7thSense",
+     "7thSense (LONG Version)",
+     "AFTER PANDORA"
+    ]
+   }
+  ]
+ },
+ "Cranky": {
+  "ids": [
+   273587065,
+   1536558609
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 273587065,
+    "name": "Cranky",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/cranky/273587065",
+    "matched": [
+     "Duello",
+     "Evergreen",
+     "Evergreen (Future Gloss Mix)"
+    ]
+   },
+   {
+    "id": 1536558609,
+    "name": "Cranky",
+    "genre": "",
+    "url": "https://music.apple.com/jp/artist/cranky/1536558609",
+    "matched": [
+     "4月1日でございました",
+     "BREaK! BREaK! BREaK!",
+     "Life Feels Good"
+    ]
+   }
+  ]
+ },
+ "BlackY": {
+  "ids": [
+   1382512955,
+   252784214
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1382512955,
+    "name": "BlackY",
+    "genre": "アニメ",
+    "url": "https://music.apple.com/jp/artist/blacky/1382512955",
+    "matched": [
+     "3V0",
+     "ANGER of the GOD",
+     "ARMAGEΔDON (Long Ver.)"
+    ]
+   },
+   {
+    "id": 252784214,
+    "name": "Blacky",
+    "genre": "ヒップホップ／ラップ",
+    "url": "https://music.apple.com/jp/artist/blacky/252784214",
+    "matched": [
+     "Löschen"
+    ]
+   }
+  ]
+ },
+ "Feryquitous": {
+  "ids": [
+   1083544578
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1083544578,
+    "name": "Feryquitous",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/feryquitous/1083544578",
+    "matched": [
+     "Adaptation Window",
+     "Ai C",
+     "Ai Drew"
+    ]
+   }
+  ]
+ },
+ "Kobaryo": {
+  "ids": [
+   594801015,
+   1502853854
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 594801015,
+    "name": "Kobaryo",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/kobaryo/594801015",
+    "matched": [
+     "Astral Paradox",
+     "Bookmaker",
+     "Breaking Dawn (Instrumental)"
+    ]
+   },
+   {
+    "id": 1502853854,
+    "name": "Kobaryo",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/kobaryo/1502853854",
+    "matched": [
+     "Astral Paradox (SWR Version)",
+     "Customized Justice (SWR Version)",
+     "Dimension Hacker (Daria's Version)"
+    ]
+   }
+  ]
+ },
+ "MOSAIC.WAV": {
+  "ids": [
+   106634474
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 106634474,
+    "name": "MOSAIC.WAV",
+    "genre": "アニメ",
+    "url": "https://music.apple.com/jp/artist/mosaic-wav/106634474",
+    "matched": [
+     "Push on Beats!～音ゲの国のeX-ストリーマー～",
+     "とーきょー全域★アキハバラ?",
+     "アイリちゃんは暗黒魔導士!"
+    ]
+   }
+  ]
+ },
+ "s-don": {
+  "ids": [
+   1492223384
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1492223384,
+    "name": "s-don",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/s-don/1492223384",
+    "matched": [
+     "Booouncing!! (2022 Remaster + Extend)",
+     "Booouncing!! (Zekk Remix)",
+     "Lostwizz"
+    ]
+   }
+  ]
+ },
+ "Yuta Imai": {
+  "ids": [
+   1234118250
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1234118250,
+    "name": "Yuta Imai",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/yuta-imai/1234118250",
+    "matched": [
+     "ABSOLUTE EVIL",
+     "ALTER EGO",
+     "ALTER EGO (Extended Mix)"
+    ]
+   }
+  ]
+ },
+ "Zekk": {
+  "ids": [
+   1450107366
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1450107366,
+    "name": "Zekk",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/zekk/1450107366",
+    "matched": [
+     "All Over Again",
+     "All Over Again (V最協S6 ver.)",
+     "Bring Me Back"
+    ]
+   }
+  ]
+ },
+ "ぺのれり": {
+  "ids": [
+   872541027
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 872541027,
+    "name": "ぺのれり",
+    "genre": "ポップ",
+    "url": "https://music.apple.com/jp/artist/%E3%81%BA%E3%81%AE%E3%82%8C%E3%82%8A/872541027",
+    "matched": [
+     "BLACK SWAN",
+     "BLACK SWAN (plus noir)",
+     "Blessed Rain"
+    ]
+   }
+  ]
+ },
+ "Aoi": {
+  "ids": [
+   904514326
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 904514326,
+    "name": "Aoi",
+    "genre": "ヒップホップ／ラップ",
+    "url": "https://music.apple.com/jp/artist/aoi/904514326",
+    "matched": [
+     "Mirzam",
+     "Small Cloud Sugar Candy (feat. 桃雛なの)",
+     "γuarδina"
+    ]
+   }
+  ]
+ },
+ "DJ Myosuke": {
+  "ids": [
+   484773851
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 484773851,
+    "name": "DJ Myosuke",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/dj-myosuke/484773851",
+    "matched": [
+     "1BPM",
+     "Accelerator",
+     "Accelerator (Extended Mix)"
+    ]
+   }
+  ]
+ },
+ "EmoCosine": {
+  "ids": [
+   1440986758
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1440986758,
+    "name": "EmoCosine",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/emocosine/1440986758",
+    "matched": [
+     "Cutter",
+     "Cutter (2026 Remaster)",
+     "Cutter (Alicemetix Remix)"
+    ]
+   }
+  ]
+ },
+ "Noah": {
+  "ids": [
+   1263400817
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1263400817,
+    "name": "Noah",
+    "genre": "インストゥルメンタル",
+    "url": "https://music.apple.com/jp/artist/noah/1263400817",
+    "matched": [
+     "Astral tale - Denebold",
+     "Heavenly caress (long ver.)",
+     "Menace"
+    ]
+   }
+  ]
+ },
+ "sky_delta": {
+  "ids": [
+   1111803227
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1111803227,
+    "name": "sky_delta",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/sky-delta/1111803227",
+    "matched": [
+     "EMOTiON TRiPPER",
+     "HYP3RTRIBE",
+     "Lazy Addiction"
+    ]
+   }
+  ]
+ },
+ "テヅカ": {
+  "ids": [
+   1083777344
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1083777344,
+    "name": "テヅカ",
+    "genre": "J-Pop",
+    "url": "https://music.apple.com/jp/artist/%E3%83%86%E3%83%85%E3%82%AB/1083777344",
+    "matched": [
+     "Ra (feat. テヅカ)",
+     "Small Cloud Sugar Candy (feat. 桃雛なの)",
+     "ソーシャルワンダーランド (feat. すずしろ)"
+    ]
+   }
+  ]
+ },
+ "立秋": {
+  "ids": [
+   1329308152
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1329308152,
+    "name": "立秋",
+    "genre": "アニメ",
+    "url": "https://music.apple.com/jp/artist/%E7%AB%8B%E7%A7%8B/1329308152",
+    "matched": [
+     "MuseDashを作っているPeroPeroGamesさんが倒産しちゃったよ～ (feat. ちょこ)",
+     "†大闘士=クライン・フォーゲル・シュピール=えりか† (feat. ちょこ)",
+     "あめふりのロンド (feat. ちょこ) [Long Version]"
+    ]
+   }
+  ]
+ },
+ "3R2": {
+  "ids": [
+   538707799
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 538707799,
+    "name": "3R2",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/3r2/538707799",
+    "matched": [
+     "Angelic Sphere",
+     "Angelic Sphere (Extended Mix)",
+     "Angelic Sphere (SOTUI Remix)"
+    ]
+   }
+  ]
+ },
+ "Akira Complex": {
+  "ids": [
+   717250513,
+   1810137425
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 717250513,
+    "name": "Akira Complex",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/akira-complex/717250513",
+    "matched": [
+     "BLACK JACKAL(NOSTALGIA Style) [with BEMANI Sound Team]",
+     "Break Stasis",
+     "DIAMOND JACKAL"
+    ]
+   },
+   {
+    "id": 1810137425,
+    "name": "Akira Complex",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/akira-complex/1810137425",
+    "matched": [
+     "Relentless (Instrumental)"
+    ]
+   }
+  ]
+ },
+ "aran": {
+  "ids": [
+   1448986037,
+   495214499,
+   1256613151
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1448986037,
+    "name": "aran",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/aran/1448986037",
+    "matched": [
+     "Aetheric Energy",
+     "Alive in my Soul",
+     "Avenue"
+    ]
+   },
+   {
+    "id": 495214499,
+    "name": "Aran",
+    "genre": "アダルト",
+    "url": "https://music.apple.com/jp/author/aran/id495214499",
+    "matched": [
+     "THE ULTIMACY",
+     "The Ultimacy"
+    ]
+   },
+   {
+    "id": 1256613151,
+    "name": "aran",
+    "genre": "ラテン",
+    "url": "https://music.apple.com/jp/artist/aran/1256613151",
+    "matched": [
+     "Random Access Emotions",
+     "VOLT"
+    ]
+   }
+  ]
+ },
+ "DJ Noriken": {
+  "ids": [
+   484365136
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 484365136,
+    "name": "DJ Noriken",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/dj-noriken/484365136",
+    "matched": [
+     "#MAGiCVLGiRL_TRVP_B3VTZ",
+     "#MAGiCVLGiRL_TRVP_B3VTZ(Extended Ver.)",
+     "#The_Relentless"
+    ]
+   }
+  ]
+ },
+ "Endorfin.": {
+  "ids": [
+   1346391254
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1346391254,
+    "name": "Endorfin.",
+    "genre": "アニメ",
+    "url": "https://music.apple.com/jp/artist/endorfin/1346391254",
+    "matched": [
+     "Alice's Suitcase",
+     "Alice's Suitcase (Instrumental)",
+     "Innocent Truth"
+    ]
+   }
+  ]
+ },
+ "James Landino": {
+  "ids": [
+   677816776
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 677816776,
+    "name": "James Landino",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/james-landino/677816776",
+    "matched": [
+     "Demetrius (Cytus II)",
+     "Down Low (from \"Muse Dash\") (feat. Raj Ramayya)",
+     "Heat Ring (Cytus II)"
+    ]
+   }
+  ]
+ },
+ "K-forest": {
+  "ids": [
+   1569796678
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1569796678,
+    "name": "K-forest",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/k-forest/1569796678",
+    "matched": [
+     "Break Over",
+     "Break Over (Reku Mochizuki \"Breakthrough\" Remix)",
+     "Break Over (club edit)"
+    ]
+   }
+  ]
+ },
+ "uma": {
+  "ids": [
+   1408420194,
+   420461068
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1408420194,
+    "name": "uma",
+    "genre": "インストゥルメンタル",
+    "url": "https://music.apple.com/jp/artist/uma/1408420194",
+    "matched": [
+     "BRAVE:ROAD",
+     "Brave My Soul (Full Version) [feat. ましろ]",
+     "GAME:CHANGER"
+    ]
+   },
+   {
+    "id": 420461068,
+    "name": "Uma",
+    "genre": "ポップ",
+    "url": "https://music.apple.com/jp/artist/uma/420461068",
+    "matched": [
+     "Glory:Road",
+     "Keep It Up",
+     "next to you (feat. 橘花音)"
+    ]
+   }
+  ]
+ },
+ "WAiKURO": {
+  "ids": [
+   1462512285
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1462512285,
+    "name": "WAiKURO",
+    "genre": "テクノ",
+    "url": "https://music.apple.com/jp/artist/waikuro/1462512285",
+    "matched": [
+     "AMAZING MIGHTYYYY!!!!",
+     "AMAZING MIGHTYYYY!!!! (LONG Version)",
+     "Alexandrite"
+    ]
+   }
+  ]
+ },
+ "ESTi": {
+  "ids": [
+   1463655530
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1463655530,
+    "name": "ESTi",
+    "genre": "サウンドトラック",
+    "url": "https://music.apple.com/jp/artist/esti/1463655530",
+    "matched": [
+     "Anemone"
+    ]
+   }
+  ]
+ },
+ "ETIA.": {
+  "ids": [
+   660018039
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 660018039,
+    "name": "Etia.",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/etia/660018039",
+    "matched": [
+     "Akasagarbha -reincarnate-",
+     "Hainuwele",
+     "Heaven's Cage"
+    ]
+   }
+  ]
+ },
+ "Lite Show Magic": {
+  "ids": [
+   1061499073
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1061499073,
+    "name": "Lite Show Magic",
+    "genre": "ダンス",
+    "url": "https://music.apple.com/jp/artist/lite-show-magic/1061499073",
+    "matched": [
+     "10pt8ion",
+     "R'N'R Monsta",
+     "TRICKL4SH 220"
+    ]
+   }
+  ]
+ },
+ "Se-U-Ra": {
+  "ids": [
+   1755965976,
+   1542696396
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1755965976,
+    "name": "Se-U-Ra",
+    "genre": "アニメ",
+    "url": "https://music.apple.com/jp/artist/se-u-ra/1755965976",
+    "matched": [
+     "Igallta (Extended Mix)"
+    ]
+   },
+   {
+    "id": 1542696396,
+    "name": "Se-U-Ra",
+    "genre": "テクノ",
+    "url": "https://music.apple.com/jp/artist/se-u-ra/1542696396",
+    "matched": [
+     "ZegalltA"
+    ]
+   }
+  ]
+ },
+ "seatrus": {
+  "ids": [
+   1466292205
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1466292205,
+    "name": "seatrus",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/seatrus/1466292205",
+    "matched": [
+     "Amore Appassionato",
+     "Dual Dependency",
+     "HeinousЯeaper"
+    ]
+   }
+  ]
+ },
+ "Sobrem": {
+  "ids": [
+   1453220259,
+   1690325091
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1453220259,
+    "name": "Sobrem",
+    "genre": "エレクトロニック",
+    "url": "https://music.apple.com/jp/artist/sobrem/1453220259",
+    "matched": [
+     "Baa-raa-ra",
+     "Overjoy ★ OVERDOSE!! (feat. Vally.exe)",
+     "Overjoy ★ OVERDOSE!! (feat. Vally.exe) [Instrumental]"
+    ]
+   },
+   {
+    "id": 1690325091,
+    "name": "Sobrem",
+    "genre": "",
+    "url": "https://music.apple.com/jp/artist/sobrem/1690325091",
+    "matched": [
+     "DIE IN"
+    ]
+   }
+  ]
+ },
+ "モリモリあつし": {
+  "ids": [
+   1131477527
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 1131477527,
+    "name": "Morimori Atsushi",
+    "genre": "インストゥルメンタル",
+    "url": "https://music.apple.com/jp/artist/%E3%83%A2%E3%83%AA%E3%83%A2%E3%83%AA%E3%81%82%E3%81%A4%E3%81%97/1131477527",
+    "matched": [
+     "BRAVE:ROAD",
+     "GLORY:ROAD",
+     "GLORY:ROAD (long ver.)"
+    ]
+   }
+  ]
+ },
+ "福山光晴": {
+  "ids": [
+   322202460
+  ],
+  "status": "曲名一致",
+  "matches": [
+   {
+    "id": 322202460,
+    "name": "福山光晴",
+    "genre": "サウンドトラック",
+    "url": "https://music.apple.com/jp/artist/%E7%A6%8F%E5%B1%B1%E5%85%89%E6%99%B4/322202460",
+    "matched": [
+     "Danza zandA"
+    ]
+   }
+  ]
+ }
+}

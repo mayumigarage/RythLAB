@@ -1,0 +1,1261 @@
+{
+ "MASAKI": {
+  "ids": [],
+  "status": "未定",
+  "candidates": [
+   {
+    "id": "c39ea1fb-2eec-41da-8234-2e9117e36753",
+    "name": "MASAKI",
+    "note": "ZUNTATA",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "5e82d54b-970b-4de7-aab9-84a2bf41322a",
+    "name": "MASAKI",
+    "note": "Japanese bassist (ANIMETAL)",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "05ae8ad4-f4f7-4b64-8a35-40ceb6a2b961",
+    "name": "MASAKI",
+    "note": "Anison singer",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "fc0e094b-ddd6-4227-93a2-da30d37e99f3",
+    "name": "Masaki",
+    "note": "member of Garlic Boys, Loo's Halloween",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "4bc47675-504b-4b30-a5f1-e6d64410926e",
+    "name": "Masaki",
+    "note": "Masaki Apsy",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "f633c650-7041-4b2d-b721-c46d41412577",
+    "name": "Masaki",
+    "note": "Vocaloid producer",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "dfb7a738-ec71-4a92-b392-e519db8dd3ab",
+    "name": "Masaki",
+    "note": "songwriter, active mid‐1990s–early 2000s",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "26e6ce79-190d-48fb-b32b-b236e9b252d6",
+    "name": "MASAKI",
+    "note": "defspiral",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "6dd9126e-1ec3-43fa-87f5-526b2f28b7b9",
+    "name": "Masaki",
+    "note": "drummer/pianist/composer; This is a pen",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "ece53147-e341-4d0d-8f13-ee60e0df6f00",
+    "name": "Masaki",
+    "note": "Pulse Factory guitarist",
+    "area": "",
+    "exact": true
+   }
+  ]
+ },
+ "USAO": {
+  "ids": [
+   "f734ee01-8c48-4541-8522-6f15600b4e45"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "f734ee01-8c48-4541-8522-6f15600b4e45",
+    "name": "USAO",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "REDALiCE": {
+  "ids": [
+   "0f26f5d0-488a-4952-ab27-b6c68501d04b"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "0f26f5d0-488a-4952-ab27-b6c68501d04b",
+    "name": "REDALiCE",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Team Grimoire": {
+  "ids": [
+   "5bcb902c-f27a-4222-bbc3-43f526f16d20"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "5bcb902c-f27a-4222-bbc3-43f526f16d20",
+    "name": "Team Grimoire",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "t+pazolite": {
+  "ids": [
+   "d72ae77d-ca32-498d-870e-8204165b8ee4"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "d72ae77d-ca32-498d-870e-8204165b8ee4",
+    "name": "t+pazolite",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Laur": {
+  "ids": [
+   "ecee3c15-0b45-4abe-b0b0-964c85f90551"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "ecee3c15-0b45-4abe-b0b0-964c85f90551",
+    "name": "Laur",
+    "note": "Japanese hardcore electronic producer",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "f97ca4ce-6f91-4a9c-814e-cda035600276",
+    "name": "LAUR",
+    "note": "appears on ATB's Body 2 Body",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "36689c9e-3586-40cc-b19d-8ee3f5546a4a",
+    "name": "Laur",
+    "note": "Vague Scare member",
+    "area": "Besançon",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "ecee3c15-0b45-4abe-b0b0-964c85f90551",
+    "name": "Laur",
+    "note": "Japanese hardcore electronic producer",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Hiro": {
+  "ids": [],
+  "status": "未定",
+  "candidates": [
+   {
+    "id": "fc32f53d-8768-404d-91a8-6beb3adb2de4",
+    "name": "Hiro",
+    "note": "SEGA video game composer Hiroshi Kawaguchi",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "3875c156-4b18-4a55-bc2a-b9b9c22bcfd4",
+    "name": "hiro",
+    "note": "Hiroko Shimabukuro of SPEED",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "fc8df64c-e669-4a79-813b-e77284e7d2e8",
+    "name": "Hiro",
+    "note": "French rapper Dimitri Nganda",
+    "area": "France",
+    "exact": true
+   },
+   {
+    "id": "20aab9d0-8510-47b9-b3c5-1962eea242b0",
+    "name": "HIRO",
+    "note": "Japanese Female Singer-Songwriter",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "fd8d2b7d-0371-4b5a-aa89-1ce23737ff51",
+    "name": "HiRO",
+    "note": "Korean Music Composer",
+    "area": "South Korea",
+    "exact": true
+   },
+   {
+    "id": "61f8ed35-570c-4704-8fe6-585e289b335c",
+    "name": "HIRO",
+    "note": "Hungarian Hip Hop artist, Molnár Miklós",
+    "area": "Hungary",
+    "exact": true
+   },
+   {
+    "id": "800024e3-c427-45d3-96ae-156887c8cab7",
+    "name": "Hiro",
+    "note": "French emo/postcore band",
+    "area": "France",
+    "exact": true
+   },
+   {
+    "id": "277c5385-b970-4ac2-aace-c294e53725b6",
+    "name": "hiro",
+    "note": "Member of Doujin Circle 黒板クリーナー",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "9ea64d8d-8216-4ca4-95b0-4c19cc82dc04",
+    "name": "HIRO",
+    "note": "Japanese composer Hiromasa Fusakawa",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "8499b05c-4d75-406f-a987-84514af2a576",
+    "name": "Hiro",
+    "note": "F.O.H",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Massive New Krew": {
+  "ids": [
+   "9aed24f5-4293-4c5b-a7c9-1027c8d9d608"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "9aed24f5-4293-4c5b-a7c9-1027c8d9d608",
+    "name": "Massive New Krew",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "世阿弥": {
+  "ids": [
+   "52b2e323-ed4b-45ea-8f52-35dfb93d2295"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "52b2e323-ed4b-45ea-8f52-35dfb93d2295",
+    "name": "世阿弥",
+    "note": "Tatsh",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "xi": {
+  "ids": [
+   "16d6d00d-31af-480d-8700-a68a74eea1ac"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "16d6d00d-31af-480d-8700-a68a74eea1ac",
+    "name": "xi",
+    "note": "Yusuke Ishiwata",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "5309ca0c-9442-4584-b4aa-b26d3742a4d2",
+    "name": "XI",
+    "note": "dubstep DJ & producer Christian Andersen",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "b4f1e03d-b91c-45ba-b8b5-04dab8e97e3d",
+    "name": "Xi",
+    "note": "Malawian Artist",
+    "area": "Malawi",
+    "exact": true
+   },
+   {
+    "id": "1aee1fb1-23c4-415c-a427-996302eef972",
+    "name": "XI",
+    "note": "Electronic producers Sven Rieger and PE aka DJ Fett Burger",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "b0f79134-7e91-42a1-829f-89042cb0b0f5",
+    "name": "Xi",
+    "note": "AQUAELIE",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "57fdfe69-9c8f-4c5c-b0b6-68b69570ec90",
+    "name": "Xi",
+    "note": "United Kingdom around 2001",
+    "area": "Leeds",
+    "exact": true
+   },
+   {
+    "id": "18697273-1643-4a9a-8300-c8ad25f11264",
+    "name": "XI",
+    "note": "one-off collaborative dubstep alias",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "4b99087d-cd6d-44f9-9691-574f700eef93",
+    "name": "Xi",
+    "note": "Tacitly",
+    "area": "",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "16d6d00d-31af-480d-8700-a68a74eea1ac",
+    "name": "xi",
+    "note": "Yusuke Ishiwata",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "かめりあ": {
+  "ids": [
+   "151bb385-1af0-40b6-9269-bf2ed982311f"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "151bb385-1af0-40b6-9269-bf2ed982311f",
+    "name": "かめりあ",
+    "note": "Japanese DJ/producer",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "010a57ab-fa4a-4ac1-b233-35333c71601a",
+    "name": "Camellia",
+    "note": "UK/Philippines female singer/songwriter",
+    "area": "London",
+    "exact": true
+   },
+   {
+    "id": "337da6ca-2109-400f-8f62-331f386c7264",
+    "name": "Camellia",
+    "note": "not the japanese producer or female singer",
+    "area": "",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "151bb385-1af0-40b6-9269-bf2ed982311f",
+    "name": "かめりあ",
+    "note": "Japanese DJ/producer",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Tatsh": {
+  "ids": [
+   "5bd001f3-25c6-4cf9-8121-11b867c5bd0d"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "5bd001f3-25c6-4cf9-8121-11b867c5bd0d",
+    "name": "Tatsh",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "M2U": {
+  "ids": [
+   "b9a38454-30aa-44b8-97ba-65df5eb2b475"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "b9a38454-30aa-44b8-97ba-65df5eb2b475",
+    "name": "M2U",
+    "note": "",
+    "area": "South Korea",
+    "exact": true
+   }
+  ]
+ },
+ "COSIO": {
+  "ids": [
+   "7bf11ac5-be50-4e44-a3af-eceb3eed2860"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "7bf11ac5-be50-4e44-a3af-eceb3eed2860",
+    "name": "COSIO",
+    "note": "小塩広和",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "ginkiha": {
+  "ids": [
+   "a43e03ee-b7a3-4c62-a306-58bfc7379594"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "a43e03ee-b7a3-4c62-a306-58bfc7379594",
+    "name": "ginkiha",
+    "note": "Japanese composer",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "P*Light": {
+  "ids": [
+   "21144f7f-70f0-4c06-b365-5f1651dc8944"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "21144f7f-70f0-4c06-b365-5f1651dc8944",
+    "name": "P*Light",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "大谷智哉": {
+  "ids": [
+   "ddf9f271-ada4-425a-86ac-7c0a7f06af4f"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "ddf9f271-ada4-425a-86ac-7c0a7f06af4f",
+    "name": "大谷智哉",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "削除": {
+  "ids": [],
+  "status": "未定",
+  "candidates": []
+ },
+ "Cranky": {
+  "ids": [
+   "f44e27a9-7903-4427-875b-de2ea7a37b47"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "f44e27a9-7903-4427-875b-de2ea7a37b47",
+    "name": "Cranky",
+    "note": "Japanese composer/arranger/producer/DJ/keyboardist",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "63347a12-a862-4c7a-9c88-7febe73f40f9",
+    "name": "Cranky",
+    "note": "1990s Australian Band",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "f6f8ba35-39b3-4114-abc6-37042d491bb0",
+    "name": "Cranky",
+    "note": "hardstyle",
+    "area": "",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "f44e27a9-7903-4427-875b-de2ea7a37b47",
+    "name": "Cranky",
+    "note": "Japanese composer/arranger/producer/DJ/keyboardist",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "BlackY": {
+  "ids": [
+   "30911991-7c9a-41a3-b447-6f582bfe561e"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "30911991-7c9a-41a3-b447-6f582bfe561e",
+    "name": "BlackY",
+    "note": "Japanese trance artist",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "11ee28f0-897f-4ee6-bb86-13b088a4ad3b",
+    "name": "Blacky",
+    "note": "Estonian band",
+    "area": "Estonia",
+    "exact": true
+   },
+   {
+    "id": "dd2183cb-eba6-47ec-97f5-2570cfd92ae7",
+    "name": "Blacky",
+    "note": "Togolese",
+    "area": "Togo",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "30911991-7c9a-41a3-b447-6f582bfe561e",
+    "name": "BlackY",
+    "note": "Japanese trance artist",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Feryquitous": {
+  "ids": [
+   "7c2cc610-f998-43ef-a08f-dae3344b8973"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "7c2cc610-f998-43ef-a08f-dae3344b8973",
+    "name": "Feryquitous",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Kobaryo": {
+  "ids": [
+   "2ac4d851-c5d9-48f7-8164-699cc5ce02d1"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "2ac4d851-c5d9-48f7-8164-699cc5ce02d1",
+    "name": "Kobaryo",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "MOSAIC.WAV": {
+  "ids": [
+   "b75c2432-6a6f-489b-83d2-05f55631cf09"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "b75c2432-6a6f-489b-83d2-05f55631cf09",
+    "name": "MOSAIC.WAV",
+    "note": "Japanese moe‐pop band",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "s-don": {
+  "ids": [
+   "b0822e40-af44-4075-bde7-e054c8b78a03"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "b0822e40-af44-4075-bde7-e054c8b78a03",
+    "name": "s-don",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Yuta Imai": {
+  "ids": [
+   "b17e8126-7642-44a8-a311-6fb6546cf672"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "b17e8126-7642-44a8-a311-6fb6546cf672",
+    "name": "Yuta Imai",
+    "note": "Japanese DJ/producer",
+    "area": "Tokyo",
+    "exact": true
+   }
+  ]
+ },
+ "Zekk": {
+  "ids": [
+   "0d424817-850a-419a-b7ee-eeae764afafa"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "0d424817-850a-419a-b7ee-eeae764afafa",
+    "name": "Zekk",
+    "note": "Korean composer",
+    "area": "South Korea",
+    "exact": true
+   }
+  ]
+ },
+ "ぺのれり": {
+  "ids": [
+   "9d1d413b-3ad0-49af-992b-f286a8afdfde"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "9d1d413b-3ad0-49af-992b-f286a8afdfde",
+    "name": "ぺのれり",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Aoi": {
+  "ids": [
+   "ac1113cb-d4d4-4502-9acf-7810f5042597"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "ac1113cb-d4d4-4502-9acf-7810f5042597",
+    "name": "Aoi",
+    "note": "Japanese composer; @BLUEnoup",
+    "area": "Osaka",
+    "exact": true
+   },
+   {
+    "id": "a4d812d9-a99f-4080-972e-38ed885c0c93",
+    "name": "Aoi",
+    "note": "Japanese visual-kei singer",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "11693df1-aac3-4ae7-8f5f-8c00c30424f5",
+    "name": "AOI",
+    "note": "Art Official Intelligence, live band lead by Sage Francis",
+    "area": "United States",
+    "exact": true
+   },
+   {
+    "id": "aeeafcbc-ffb0-45e4-91a2-d1b2dcddfd3c",
+    "name": "Aoi",
+    "note": "",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "53076329-0eb8-41c1-bd7b-032b7b0d3189",
+    "name": "Aoi",
+    "note": "ambient",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "850d09e4-e153-44d4-ba35-e5aebbba2b8f",
+    "name": "AOI",
+    "note": "Japanese singer for King Records",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "994c2e9d-d2b3-49e5-ad11-84f6dfa24a69",
+    "name": "Aoi",
+    "note": "chiptune",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "86bf40ca-71c4-4fc6-b4b3-f611e7a75ba4",
+    "name": "Aoi",
+    "note": "pramo",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "d9b9f276-a6c1-4360-91e9-4b200d967d71",
+    "name": "AOi",
+    "note": "CLAN QUEEN Vocal, Guitar",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "b7765fc1-c95b-40b3-8a70-ee1cf4c08d77",
+    "name": "Aoi",
+    "note": "元ハシリコミーズ",
+    "area": "",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "ac1113cb-d4d4-4502-9acf-7810f5042597",
+    "name": "Aoi",
+    "note": "Japanese composer; @BLUEnoup",
+    "area": "Osaka",
+    "exact": true
+   }
+  ]
+ },
+ "DJ Myosuke": {
+  "ids": [
+   "0f2aeb6d-401a-4046-b4a8-67d3271e23a0"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "0f2aeb6d-401a-4046-b4a8-67d3271e23a0",
+    "name": "DJ Myosuke",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "EmoCosine": {
+  "ids": [
+   "db2630da-4c16-4de9-b8ae-38d71d66e2ac"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "db2630da-4c16-4de9-b8ae-38d71d66e2ac",
+    "name": "EmoCosine",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Noah": {
+  "ids": [
+   "2e5ac8a7-fe96-4df1-b788-282ee79b9307"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "3ab9740e-8983-4d5c-9c63-1b13124b610c",
+    "name": "Noah",
+    "note": "Indonesian band formerly known as peterpan",
+    "area": "Indonesia",
+    "exact": true
+   },
+   {
+    "id": "2e5ac8a7-fe96-4df1-b788-282ee79b9307",
+    "name": "Noah",
+    "note": "SVDX, maimai, Arcaea, etc. / ExistRuth",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "93eb85dc-878b-413f-840f-5fa48df6e15e",
+    "name": "Noah",
+    "note": "Japanese ambient producer Ayuko Kurasaki",
+    "area": "Japan",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "2e5ac8a7-fe96-4df1-b788-282ee79b9307",
+    "name": "Noah",
+    "note": "SVDX, maimai, Arcaea, etc. / ExistRuth",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "sky_delta": {
+  "ids": [
+   "71ad0854-80e8-41ba-9877-db605b9159b2"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "71ad0854-80e8-41ba-9877-db605b9159b2",
+    "name": "sky_delta",
+    "note": "Japanese composer",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "テヅカ": {
+  "ids": [
+   "69af5b92-cd8d-43b5-851e-6a1f1486e9e1"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "69af5b92-cd8d-43b5-851e-6a1f1486e9e1",
+    "name": "テヅカ",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "立秋": {
+  "ids": [
+   "5b7de23e-aead-48e6-bf99-ccde42c90633"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "5b7de23e-aead-48e6-bf99-ccde42c90633",
+    "name": "立秋",
+    "note": "Vocaloid producer",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "7e9f9921-a38d-4508-81df-a3fab82d0988",
+    "name": "立秋",
+    "note": "Lapchau",
+    "area": "",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "5b7de23e-aead-48e6-bf99-ccde42c90633",
+    "name": "立秋",
+    "note": "Vocaloid producer",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "3R2": {
+  "ids": [
+   "51946474-d302-41bb-8d0a-616db106fce3"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "51946474-d302-41bb-8d0a-616db106fce3",
+    "name": "3R2",
+    "note": "producer/DJ Kevin Shih",
+    "area": "Taiwan",
+    "exact": true
+   }
+  ]
+ },
+ "Akira Complex": {
+  "ids": [
+   "da92d7fa-ddb9-4125-9a7c-42c9caa1efcc"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "da92d7fa-ddb9-4125-9a7c-42c9caa1efcc",
+    "name": "Akira Complex",
+    "note": "",
+    "area": "United States",
+    "exact": true
+   }
+  ]
+ },
+ "aran": {
+  "ids": [
+   "ef477847-b08c-483a-88f3-ea930ab5a972"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "ef477847-b08c-483a-88f3-ea930ab5a972",
+    "name": "aran",
+    "note": "Unitone, Otographic Music, HARDCORE TANO*C",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "b7c454c1-7f50-48d4-a8d4-8a81d6229896",
+    "name": "Aran",
+    "note": "Finnish atmospheric black metal",
+    "area": "Finland",
+    "exact": true
+   },
+   {
+    "id": "92509f73-541d-41a5-9de8-1959e605d038",
+    "name": "ARAN",
+    "note": "Japanese rapper",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "7df9a0d8-beff-42fa-8411-e70950a3301d",
+    "name": "Aran",
+    "note": "hip hop, collaborated with Goico",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "d087ee0e-f78b-4cf9-9d1d-c358ee7ca86f",
+    "name": "Aran",
+    "note": "Belgian Celtic folk band",
+    "area": "Belgium",
+    "exact": true
+   },
+   {
+    "id": "c1fc8028-a0c2-4376-ae5b-61a62d336e16",
+    "name": "Aran",
+    "note": "German metal musician",
+    "area": "Rosenheim",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "ef477847-b08c-483a-88f3-ea930ab5a972",
+    "name": "aran",
+    "note": "Unitone, Otographic Music, HARDCORE TANO*C",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "DJ Noriken": {
+  "ids": [
+   "bf1479a6-3a70-4bd1-8c96-75012aa7051c"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "bf1479a6-3a70-4bd1-8c96-75012aa7051c",
+    "name": "DJ Noriken",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Endorfin.": {
+  "ids": [
+   "dcba8088-5874-46aa-8a1d-0f0f58ba7dcd"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "dcba8088-5874-46aa-8a1d-0f0f58ba7dcd",
+    "name": "Endorfin.",
+    "note": "sky_delta + 藍月なくる",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "James Landino": {
+  "ids": [
+   "045cfcb8-167c-4a0a-a3ad-4f4c0dcaf10c"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "045cfcb8-167c-4a0a-a3ad-4f4c0dcaf10c",
+    "name": "James Landino",
+    "note": "",
+    "area": "Boston",
+    "exact": true
+   }
+  ]
+ },
+ "K-forest": {
+  "ids": [
+   "663ba7bd-c8e2-4314-8c77-c82135178fb1"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "663ba7bd-c8e2-4314-8c77-c82135178fb1",
+    "name": "K-forest",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "uma": {
+  "ids": [
+   "66ee010b-db46-490a-9481-9ac0209d1386"
+  ],
+  "status": "備考から選択（要確認）",
+  "candidates": [
+   {
+    "id": "66ee010b-db46-490a-9481-9ac0209d1386",
+    "name": "uma",
+    "note": "SDVX",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "c8738e99-a5e2-4853-ac73-731020ccbfc8",
+    "name": "UMA",
+    "note": "Estonian jazz",
+    "area": "Estonia",
+    "exact": true
+   },
+   {
+    "id": "22f89cf5-d7b6-42ce-a626-df0b4b017559",
+    "name": "Uma",
+    "note": "Uma Bunnag from Barcelona/London",
+    "area": "",
+    "exact": true
+   },
+   {
+    "id": "c9ecf3f3-ce11-4595-a48c-6afc99905737",
+    "name": "Uma",
+    "note": "Leeds-based five piece band",
+    "area": "United Kingdom",
+    "exact": true
+   },
+   {
+    "id": "d9b8fdb4-02eb-4e57-aff6-6d42fec51d75",
+    "name": "Uma",
+    "note": "L.A. based roots-rock band",
+    "area": "Los Angeles",
+    "exact": true
+   },
+   {
+    "id": "20be7bc4-6b58-4b84-8ef9-dd14cee197b8",
+    "name": "UMA",
+    "note": "Japanese",
+    "area": "Japan",
+    "exact": true
+   },
+   {
+    "id": "70904741-180d-4a69-bbe3-8303c66d1617",
+    "name": "UMA",
+    "note": "electronic duo based in Berlin",
+    "area": "Germany",
+    "exact": true
+   },
+   {
+    "id": "8be738c3-4da6-4b49-9723-c2ddea8cd7a5",
+    "name": "UMA",
+    "note": "Finnish band",
+    "area": "Finland",
+    "exact": true
+   },
+   {
+    "id": "ba324532-45fc-4715-aa55-646fbf51e66d",
+    "name": "UMA",
+    "note": "Uma Costa",
+    "area": "",
+    "exact": true
+   }
+  ],
+  "matches": [
+   {
+    "id": "66ee010b-db46-490a-9481-9ac0209d1386",
+    "name": "uma",
+    "note": "SDVX",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "WAiKURO": {
+  "ids": [
+   "4c840280-25c0-4ad6-9b88-548b897dd802"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "4c840280-25c0-4ad6-9b88-548b897dd802",
+    "name": "WAiKURO",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "ESTi": {
+  "ids": [],
+  "status": "未定",
+  "candidates": [
+   {
+    "id": "cf63ea5c-aef4-4f1e-99e6-a65b3397b5c4",
+    "name": "ESTi",
+    "note": "South Korean freelance composer",
+    "area": "South Korea",
+    "exact": true
+   },
+   {
+    "id": "90502d51-046c-4bfa-81fe-440d5f6a8a85",
+    "name": "Esti",
+    "note": "South African house singer, single “Blessed”",
+    "area": "South Africa",
+    "exact": true
+   },
+   {
+    "id": "dc170fe1-c3e3-4ce4-ab71-2d43d509b479",
+    "name": "Esti",
+    "note": "french rapper?",
+    "area": "",
+    "exact": true
+   }
+  ]
+ },
+ "ETIA.": {
+  "ids": [
+   "66994434-26d2-4e3e-a7ee-a45341e6eb4c"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "66994434-26d2-4e3e-a7ee-a45341e6eb4c",
+    "name": "ETIA.",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Lite Show Magic": {
+  "ids": [
+   "2fe7f72b-6c50-47b0-bad1-c66b3dfe8f80"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "2fe7f72b-6c50-47b0-bad1-c66b3dfe8f80",
+    "name": "Lite Show Magic",
+    "note": "t+pazolite vs C-Show",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "Se-U-Ra": {
+  "ids": [
+   "f34d59c9-67d6-45f8-8a68-050f81387682"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "f34d59c9-67d6-45f8-8a68-050f81387682",
+    "name": "Se-U-Ra",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "seatrus": {
+  "ids": [
+   "a7c99b70-bfce-4f54-9d9c-7e87f11b9f81"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "a7c99b70-bfce-4f54-9d9c-7e87f11b9f81",
+    "name": "seatrus",
+    "note": "",
+    "area": "Tokyo",
+    "exact": true
+   }
+  ]
+ },
+ "Sobrem": {
+  "ids": [
+   "2b9069f5-966c-4ad4-8392-4a9ce8f6327a"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "2b9069f5-966c-4ad4-8392-4a9ce8f6327a",
+    "name": "Sobrem",
+    "note": "",
+    "area": "South Korea",
+    "exact": true
+   }
+  ]
+ },
+ "モリモリあつし": {
+  "ids": [
+   "6e97293f-f932-4051-ac45-96b7a32b6db9"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "6e97293f-f932-4051-ac45-96b7a32b6db9",
+    "name": "モリモリあつし",
+    "note": "非可逆リズム",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ },
+ "福山光晴": {
+  "ids": [
+   "6ab5447c-6afe-40f6-8e97-a1f6a495a18c"
+  ],
+  "status": "名前のみ（要確認）",
+  "matches": [
+   {
+    "id": "6ab5447c-6afe-40f6-8e97-a1f6a495a18c",
+    "name": "福山光晴",
+    "note": "",
+    "area": "Japan",
+    "exact": true
+   }
+  ]
+ }
+}

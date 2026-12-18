@@ -13,7 +13,7 @@ use db::{err, Db, Res, Song};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -27,7 +27,14 @@ pub struct App {
     http: reqwest::Client,
     youtube: youtube::YouTube,
     spotify: spotify::Spotify,
-    local: HashMap<String, local::LocalFile>,
+    local: RwLock<Local>,
+}
+
+/// 見つかったローカルファイル。files は曲の ID から、counts は機種ごとの数。
+#[derive(Default)]
+pub struct Local {
+    files: HashMap<String, local::LocalFile>,
+    counts: HashMap<String, usize>,
 }
 
 type Ctx<'a> = State<'a, Arc<App>>;
@@ -42,20 +49,58 @@ impl App {
         let data = path("RYTHLAB_DATA", root.join("db").join("import").join("raw_local"));
         let env = path("RYTHLAB_ENV", root.join(".env"));
         let http = reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(20)).build().map_err(err)?;
-        Ok(App {
+        let app = App {
             db: Db::open(&data)?,
             youtube: youtube::YouTube::new(),
             spotify: spotify::Spotify::new(&env, http.clone()),
-            local: local::scan(&data.join("local_music")),
+            local: RwLock::default(),
             http,
             root,
-        })
+        };
+        app.rescan_local();
+        Ok(app)
+    }
+
+    /// 機種ごとに指定したフォルダ（設定 game_folders）と、曲データのフォルダの local_music を読み直す。
+    /// 同じ曲は、機種のフォルダを先にする。
+    fn rescan_local(&self) {
+        let mut found = Local::default();
+        for (game, folder) in self.game_folders() {
+            let files = local::scan_game(Path::new(&folder), &self.db.game_songs(&game));
+            found.counts.insert(game, files.len());
+            for (key, f) in files {
+                found.files.entry(key).or_insert(f);
+            }
+        }
+        for (key, f) in local::scan(&self.db.data_dir.join("local_music")) {
+            found.files.entry(key).or_insert(f);
+        }
+        *self.local.write().unwrap() = found;
+    }
+
+    /// 機種名 -> フォルダ（並びは機種名順）
+    fn game_folders(&self) -> std::collections::BTreeMap<String, String> {
+        self.db.setting("game_folders").and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    }
+
+    fn has_local(&self, key: &str) -> bool {
+        self.local.read().unwrap().files.contains_key(key)
+    }
+
+    /// 画面に渡すローカルの状態: 曲・機種ごとのフォルダと見つかった数
+    fn local_json(&self) -> Value {
+        let l = self.local.read().unwrap();
+        let songs: Vec<&Song> = l.files.values().map(|f| &f.song).collect();
+        let folders: Vec<Value> = self.game_folders().into_iter()
+            .map(|(game, path)| json!({"game": game, "path": path, "count": l.counts.get(&game).copied().unwrap_or(0)}))
+            .collect();
+        json!({"songs": songs, "folders": folders})
     }
 
     fn find_song(&self, key: &str) -> Res<Song> {
         self.db
             .find_song(key)
-            .or_else(|| self.local.get(key).map(|f| f.song.clone()))
+            .or_else(|| self.local.read().unwrap().files.get(key).map(|f| f.song.clone()))
             .ok_or_else(|| "曲が見つかりません".into())
     }
 
@@ -77,7 +122,6 @@ fn load_catalog(app: Ctx) -> Res<Value> {
 
 #[tauri::command(async)]
 fn load_user(app: Ctx) -> Res<Value> {
-    let local: Vec<&Song> = app.local.values().map(|f| &f.song).collect();
     Ok(json!({
         "settings": app.db.settings()?,
         "likes": app.db.likes()?,
@@ -86,8 +130,9 @@ fn load_user(app: Ctx) -> Res<Value> {
         "heard": app.db.heard()?,
         "videos": app.db.video_summaries()?,
         "on_spotify": app.db.spotify_lengths()?,
-        "local": local,
+        "local": app.local_json(),
         "artist_states": app.db.artist_states()?,
+        "rec_blocks": app.db.rec_blocks()?,
         "spotify_reason": app.spotify.unavailable_reason(),
     }))
 }
@@ -108,11 +153,12 @@ fn song_detail(app: Ctx, key: String) -> Res<Value> {
 #[tauri::command]
 async fn resolve(app: Ctx<'_>, key: String, source: String) -> Res<Value> {
     let song = app.find_song(&key)?;
+    // ローカルファイルがある曲は、再生元の設定に関わらずそれを使う（Spotify・YouTube は探さない）
+    if app.has_local(&key) {
+        return Ok(json!({"local": {"chorus": app.chorus_for(&key, "local", 0.0)}}));
+    }
     if source == "local" {
-        return Ok(match app.local.contains_key(&key) {
-            true => json!({"local": {"chorus": app.chorus_for(&key, "local", 0.0)}}),
-            false => json!({"error": "ローカルファイルがありません"}),
-        });
+        return Ok(json!({"error": "ローカルファイルがありません"}));
     }
     // Spotify の曲でも YouTube を調べる（よく聴かれる所と、再生に失敗したときの代わり）
     let spotify = async {
@@ -283,7 +329,7 @@ async fn tool_status(app: Ctx<'_>) -> Res<Value> {
     let ytdlp = youtube::run("yt-dlp", &["--version"], 30).await.map(|r| r.1.trim().to_string());
     Ok(json!({
         "ytdlp": ytdlp.as_ref().ok(), "ytdlp_error": ytdlp.as_ref().err(),
-        "data_dir": app.db.data_dir.to_string_lossy(), "local": app.local.len(),
+        "data_dir": app.db.data_dir.to_string_lossy(), "local": app.local.read().unwrap().files.len(),
     }))
 }
 
@@ -310,14 +356,20 @@ async fn rebuild_catalog(app: Ctx<'_>) -> Res<String> {
 /// 1組のアーティストの全曲を取って、曲データに足す（1〜3分かかる）。progress に途中経過を送り、その人の曲を返す。
 /// apple・mb は人が選んだ ID（カンマ区切り）。無ければ曲名の一致で本人を決める。
 #[tauri::command]
-async fn fetch_artist(app: Ctx<'_>, name: String, apple: Option<String>, mb: Option<String>, progress: tauri::ipc::Channel<String>) -> Res<Value> {
-    run_fetch_artist(&app, &["--apple", &apple.unwrap_or_default(), "--mb", &mb.unwrap_or_default(), "--", &name], progress).await
+async fn fetch_artist(app: Ctx<'_>, name: String, apple: Option<String>, mb: Option<String>, auto_apple: Option<bool>, progress: tauri::ipc::Channel<String>) -> Res<Value> {
+    let (apple, mb) = (apple.unwrap_or_default(), mb.unwrap_or_default());
+    let mut args = vec!["--apple", apple.as_str(), "--mb", mb.as_str()];
+    if auto_apple == Some(true) {
+        args.push("--auto-apple");
+    }
+    args.extend(["--", name.as_str()]);
+    run_script(&app, "fetch_artist.py", &args, progress).await
 }
 
 /// 手動で追加するときの候補（同名の別人がいるので、本人は人が選ぶ）。
 #[tauri::command]
 async fn find_artists(app: Ctx<'_>, name: String, progress: tauri::ipc::Channel<String>) -> Res<Value> {
-    run_fetch_artist(&app, &["--find", "--", &name], progress).await
+    run_script(&app, "fetch_artist.py", &["--find", "--", &name], progress).await
 }
 
 #[tauri::command(async)]
@@ -325,8 +377,22 @@ fn set_artist_state(app: Ctx, name: String, state: Option<String>) -> Res<()> {
     app.db.set_artist_state(&name, state.as_deref())
 }
 
-async fn run_fetch_artist(app: &App, args: &[&str], progress: tauri::ipc::Channel<String>) -> Res<Value> {
-    let script = app.root.join("db").join("import").join("fetch_artist.py");
+/// おすすめ用: names に似ているアーティストを返す（取得済みの分は保存してある結果を使う）。
+#[tauri::command]
+async fn similar_artists(app: Ctx<'_>, names: Vec<String>, progress: tauri::ipc::Channel<String>) -> Res<Value> {
+    let mut args = vec!["--"];
+    args.extend(names.iter().map(String::as_str));
+    run_script(&app, "similar_artists.py", &args, progress).await
+}
+
+#[tauri::command(async)]
+fn set_rec_block(app: Ctx, scope: String, kind: String, key: String, name: String, on: bool) -> Res<()> {
+    app.db.set_rec_block(&scope, &kind, &key, &name, on)
+}
+
+/// db/import のスクリプトを動かし、途中の行は progress に送って、最後の行の JSON を返す。
+async fn run_script(app: &App, file: &str, args: &[&str], progress: tauri::ipc::Channel<String>) -> Res<Value> {
+    let script = app.root.join("db").join("import").join(file);
     let (script, data) = (script.to_string_lossy(), app.db.data_dir.to_string_lossy());
     let last = youtube::run_lines(PYTHON, &[&[&*script, "--data", &*data], args].concat(), 1800, |l| {
         if !l.starts_with('{') {
@@ -343,6 +409,40 @@ fn open_url(handle: tauri::AppHandle, url: String) -> Res<()> {
         return Err("開けない URL です".into());
     }
     handle.opener().open_url(url, None::<&str>).map_err(err)
+}
+
+/// 機種のフォルダを選んで保存し、読み直す。選ばなかったら false。
+#[tauri::command]
+async fn pick_game_folder(handle: tauri::AppHandle, app: Ctx<'_>, game: String) -> Res<bool> {
+    let Some(path) = handle.dialog().file().set_title(format!("{game} の音楽フォルダ")).blocking_pick_folder() else { return Ok(false) };
+    let path = path.into_path().map_err(err)?;
+    let mut folders = app.game_folders();
+    folders.insert(game, path.to_string_lossy().into_owned());
+    app.db.set_setting("game_folders", &serde_json::to_string(&folders).map_err(err)?)?;
+    app.rescan_local();
+    Ok(true)
+}
+
+/// フォルダの指定を外す（ファイルには触らない）。
+#[tauri::command(async)]
+fn clear_game_folder(app: Ctx, game: String) -> Res<()> {
+    let mut folders = app.game_folders();
+    folders.remove(&game);
+    app.db.set_setting("game_folders", &serde_json::to_string(&folders).map_err(err)?)?;
+    app.rescan_local();
+    Ok(())
+}
+
+/// フォルダの中身が変わったときに読み直す。
+#[tauri::command(async)]
+fn rescan_local(app: Ctx) -> Value {
+    app.rescan_local();
+    app.local_json()
+}
+
+#[tauri::command(async)]
+fn local_state(app: Ctx) -> Value {
+    app.local_json()
 }
 
 #[tauri::command(async)]
@@ -385,7 +485,8 @@ fn main() {
             load_catalog, load_user, set_setting, song_detail, resolve, spotify_player, spotify_pair, set_chorus, set_like,
             add_history, load_history, clear_history, search_videos, pin_video, forget_video, set_no_spotify,
             create_playlist, add_to_playlist, arrange_playlist, rename_playlist, delete_playlist, load_playlists,
-            export_playlist, import_playlist, tool_status, update_ytdlp, rebuild_catalog, fetch_artist, find_artists, set_artist_state, open_url, open_data_dir,
+            export_playlist, import_playlist, tool_status, update_ytdlp, rebuild_catalog, fetch_artist, find_artists, set_artist_state, similar_artists, set_rec_block, open_url, open_data_dir,
+            pick_game_folder, clear_game_folder, rescan_local, local_state,
         ])
         .build(tauri::generate_context!())
         .expect("RythLAB を起動できません")

@@ -255,11 +255,21 @@ def collect(name, catalog, old, picked):
     if not known and not picked:
         raise SystemExit(f"曲データに「{name}」の曲がありません")
     chosen = picked or {"apple": [], "musicbrainz": []}
-    apple, songs = from_apple(name, keys, known, chosen["apple"]) if not picked or chosen["apple"] else ([], [])
+    # おすすめから取る、曲データに無い人: MusicBrainz の曲名を手がかりに、Apple の本人も探す
+    early = None
+    if chosen.get("auto_apple") and not chosen["apple"]:
+        early = from_musicbrainz(name, keys, known, chosen["musicbrainz"])
+        known = known | {title_key(s["title"]) for s in early[1]}
+        if not known:
+            raise SystemExit(f"「{name}」の曲が見つかりませんでした")
+    search_apple = not picked or chosen["apple"] or chosen.get("auto_apple")
+    apple, songs = from_apple(name, keys, known, chosen["apple"]) if search_apple else ([], [])
     notes = [] if apple or picked else ["Apple では見つかりませんでした"]
     try:
         mbids, more, cut = [], [], False
-        if not picked or chosen["musicbrainz"]:
+        if early:
+            mbids, more, cut = early
+        elif not picked or chosen["musicbrainz"]:
             mbids, more, cut = from_musicbrainz(name, keys, known | {title_key(s["title"]) for s in songs},
                                                 chosen["musicbrainz"])
         if not mbids and not picked:
@@ -282,6 +292,7 @@ def main():
     ap.add_argument("--find", action="store_true")
     ap.add_argument("--apple", default="")
     ap.add_argument("--mb", default="")
+    ap.add_argument("--auto-apple", action="store_true", help="--mb の曲名と一致する Apple の ID も使う")
     args = ap.parse_args()
     name = re.sub(r"\s+", " ", args.name).strip()
     catalog, path = args.data / "catalog.db", artist_file(args.data, name)
@@ -291,6 +302,8 @@ def main():
     picked = old.get("picked")
     if args.apple or args.mb:
         picked = {"apple": [int(x) for x in args.apple.split(",") if x], "musicbrainz": [x for x in args.mb.split(",") if x]}
+        if args.auto_apple:
+            picked["auto_apple"] = True
     data = collect(name, catalog, old, picked)
     path.parent.mkdir(exist_ok=True)
     tmp = path.with_suffix(".tmp")   # 途中で止まっても、壊れたファイルを残さない

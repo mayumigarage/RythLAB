@@ -380,3 +380,27 @@ body[data-view=shorts] #toasts { bottom: 32px; }
   #drawer { width: 300px; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } .spinner { animation-duration: 1.6s !important; } }
+.setting .actions { display: flex; gap: 8px; }
+.settings p.note { margin: 4px 24px 8px; color: var(--sub, inherit); opacity: .75; font-size: 13px; }
+.setting small { overflow-wrap: anywhere; }
+
+/* EQ（設定） */
+.eq { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+.eq label { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--sub); }
+.eq input[type=range] { width: 64px; color: var(--fg); }
+
+/* おすすめ（いいね・プレイリストの曲の下） */
+.recs { padding: 8px 0 32px; border-top: 1px solid var(--line); margin-top: 16px; }
+.recs header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 24px 8px; }
+.recs header h2 { margin: 0; font-size: 16px; }
+.recs header .update { margin-left: auto; }
+.recs p { margin: 0; padding: 4px 24px; color: var(--sub); }
+.rec-row { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 4px 24px; }
+.rec-row:hover { background: var(--card); }
+.rec-row .thumb { position: relative; flex: none; }
+.rec-row .thumb .play { opacity: 0; }
+.rec-row:hover .thumb .play, .rec-row .thumb .play:focus-visible { opacity: 1; }
+.rec-row .names { flex: 1; min-width: 0; }
+.rec-row .names b, .rec-row .names small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-row .names b { font-weight: 500; }
+.rec-row .names small { color: var(--sub); }

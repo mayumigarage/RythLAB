@@ -4,6 +4,8 @@ import { $, h, icon, iconButton, count, fmt, toast, askText, confirmDialog, menu
 import { player } from "./player.js";
 import { SongList, SORTS, filterText, addToPlaylist, toggleLike, artistChips, playArtistShorts, addArtist, setArtistState } from "./songs.js";
 import { startShorts, volumeControl } from "./shorts.js";
+import { Recommendations, blockList } from "./recs.js";
+import { EFFECTS, EQ_SLIDERS, FX_DEFAULT } from "./fx.js";
 import { EMPTY, conditions, matcher, openFilter, tokens } from "./filters.js";
 
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
@@ -173,7 +175,9 @@ function playlistView() {
   let songs = [], shown = [];
   const more = moreFilter(() => filterText(songs, input.value), () => draw());
   const filtered = () => !!input.value || more.active;
+  const recs = new Recommendations();
   const list = new SongList({
+    foot: recs.el,
     onMove: (from, to) => move(from, to),
     onRemove: gone => remove(gone),
     menu: (song, index) => [
@@ -235,6 +239,7 @@ function playlistView() {
     const sec = known.reduce((n, s) => n + s.duration, 0);
     total.textContent = (filtered() ? `${count(shown.length)} / ` : "") + `${count(songs.length)}曲` + (known.length && known.length === shown.length ? `・${fmt(sec)}` : "");
     fill(buttons, ...playButtons(() => shown),
+      songs.length > 0 && h("button", { title: "曲の下の「おすすめ」へ", onclick: () => list.scroll.scrollTo({ top: recs.el.offsetTop, behavior: "smooth" }) }, "おすすめ"),
       h("button", { onclick: () => shown.length && startShorts({ ...(id == null ? { from: "likes" } : { from: "playlist", playlist: id }), more: more.value }) }, icon("shorts"), "ショートで流す"),
       iconButton("more", "その他の操作", e => menuAt(e.currentTarget, [
         p && { label: "名前を変更", icon: "edit", run: rename },
@@ -244,6 +249,7 @@ function playlistView() {
       ].filter(Boolean))));
     list.el.classList.toggle("movable", id != null && !filtered());
     list.set(shown, { keep });
+    recs.show(id, songs);
   }
   function refresh(keep) {
     if (id != null && !store.playlist(id)) return;
@@ -350,6 +356,9 @@ function settingsView() {
   const row = (title, note, control) => h("div.setting", null, h("div", null, h("b", null, title), note && h("small", null, note)), control);
   const pick = (name, list, now = store.settings[name]) => h("div.segments", { role: "radiogroup" }, list.map(([v, text, off]) =>
     h("button" + (now === v ? ".on" : ""), { role: "radio", "aria-checked": String(now === v), disabled: off, onclick: () => { store.set(name, v); draw(); } }, text)));
+  const setFx = part => store.set("fx", { ...store.settings.fx, ...part });
+  const fxPick = (name, list) => h("div.segments", { role: "radiogroup" }, list.map(([v, text]) =>
+    h("button" + (store.settings.fx[name] === v ? ".on" : ""), { role: "radio", "aria-checked": String(store.settings.fx[name] === v), onclick: () => { setFx({ [name]: v }); draw(); } }, text)));
   /** 時間のかかる処理のボタン。終わるまで押せなくし、結果を知らせる。 */
   const job = (label, busy, run) => h("button", { onclick: async e => {
     const b = e.currentTarget;
@@ -364,7 +373,24 @@ function settingsView() {
     return names.length ? h("div.chips.blocked", null, names.map(n => h("button", { title: "元に戻す", onclick: () => setArtistState(n, "") }, n, icon("close")))) : h("small", null, "ありません");
   };
   store.on("artist-state", () => el.hidden || draw());
+  store.on("rec-blocks", () => el.hidden || draw());
   const volumes = { youtube: volumeControl("youtube"), spotify: volumeControl("spotify") };
+
+  /** 機種ごとのフォルダの行。選ぶと、その場で曲を探して数を出す。 */
+  function gameFolderRow(game) {
+    const f = store.localFolders.find(x => x.game === game);
+    const apply = fn => async e => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      try { if (await fn() !== false) { await store.reloadLocal(); const n = store.localFolders.find(x => x.game === game)?.count; if (n != null) toast(`${game}: ${count(n)}曲が見つかりました`); } }
+      catch (err) { toast(String(err), { error: true }); }
+      draw();
+    };
+    return row(game, f ? `${f.path}（${count(f.count)}曲）` : "未指定",
+      h("div.actions", null,
+        h("button", { onclick: apply(() => store.invoke("pick_game_folder", { game })) }, f ? "変更" : "選ぶ"),
+        f && h("button", { onclick: apply(() => store.invoke("clear_game_folder", { game })) }, "外す")));
+  }
 
   function draw() {
     const top = el.scrollTop, no = store.spotifyReason;
@@ -377,8 +403,21 @@ function settingsView() {
       row("Spotify の音量", "再生バーの音量は、いま鳴っているほうだけを変えます", volumes.spotify),
       !no && row("Spotify にログイン", "押してから、スマホなどの Spotify アプリの再生先で「RythLAB」を選びます。Premium が必要です",
         job("ログイン", "Spotify アプリで選んでください…", () => store.invoke("spotify_pair").then(() => "ログインしました"))),
-      row("ローカルファイル", `曲データのフォルダの local_music に「アーティスト - 曲名.mp3」を置くと使えます（いま${count(store.localKeys.size)}曲。起動時に読み込み）`,
-        h("button", { onclick: () => store.invoke("open_data_dir") }, "フォルダを開く")),
+      row("ローカルファイル", `ローカルにある曲は、再生元の設定に関わらずそちらを優先して流します（いま${count(store.localKeys.size)}曲）。曲データのフォルダの local_music に「アーティスト - 曲名.mp3」を置いても使えます`,
+        h("div.actions", null, h("button", { onclick: () => store.invoke("open_data_dir") }, "フォルダを開く"),
+          job("読み直す", "読み込んでいます…", async () => { await store.reloadLocal(true); draw(); return `${count(store.localKeys.size)}曲見つかりました`; }))),
+      h("h2", null, "音の効果（EQ・エフェクト）"),
+      h("p.note", null, "IIDX のサブスクリーン風の EQ とエフェクトです。YouTube とローカルファイルの音に効きます（Spotify の音には効きません）。"),
+      row("エフェクト", null, fxPick("effect", EFFECTS)),
+      row("強さ", null, fxPick("level", [[0, "1"], [1, "2"], [2, "3"]])),
+      row("EQ", "真ん中が変えない位置です。Filter は左で高域、右で低域を下げます",
+        h("div.eq", null, [...EQ_SLIDERS.map(s => [s.id, s.label]), ["filter", "Filter"]].map(([id, label]) =>
+          h("label", null, h("input", { type: "range", min: -10, max: 10, step: 1, value: Math.round(store.settings.fx.eq[id] * 10), title: label,
+            oninput: e => setFx({ eq: { ...store.settings.fx.eq, [id]: e.currentTarget.value / 10 } }) }), h("span", null, label))),
+          h("button", { onclick: () => { setFx({ eq: structuredClone(FX_DEFAULT.eq) }); draw(); } }, "EQ をリセット"))),
+      h("h2", null, "音ゲーの音楽フォルダ"),
+      h("p.note", null, "機種ごとにフォルダ（サブフォルダも含む）を指定すると、その機種の曲をファイル名の曲名で探して、ローカルから流します。まずファイル名（「曲名.mp3」「アーティスト - 曲名.mp3」、先頭に曲番号があっても可）で探し、合わなければファイルのタグ（タイトル・アーティスト）で探します。"),
+      store.games.map(g => gameFolderRow(g.name)),
       h("h2", null, "ショート"),
       row("開始位置", "分からない曲は、よく聴かれる所か曲の真ん中から流します", pick("startAt", [["chorus", "サビ"], ["peak", "よく聴かれる所"], ["head", "頭から"]])),
       row("自動で次へ", null, pick("auto", [[15, "15秒"], [30, "30秒"], [60, "60秒"], [0, "進まない"]])),
@@ -386,6 +425,8 @@ function settingsView() {
       row("アーティストを追加", "曲データに無い人を Apple と MusicBrainz から探し、全曲を取ります", h("button", { onclick: () => addArtist() }, icon("plus"), "探して追加")),
       row("無効にしたアーティスト", "一覧と「おまかせ」に出しません。検索すれば出ます。押すと元に戻します", blocked("muted")),
       row("削除したアーティスト", "検索にも出しません。いいねやプレイリストに入れた曲は残ります。押すと元に戻します", blocked("deleted")),
+      h("h2", null, "おすすめの除外"),
+      blockList(),
       h("h2", null, "見た目"),
       row("テーマ", null, pick("theme", [["system", MAC ? "macOS に合わせる" : "Windows に合わせる"], ["dark", "ダーク"], ["light", "ライト"]])),
       h("h2", null, "データ"),

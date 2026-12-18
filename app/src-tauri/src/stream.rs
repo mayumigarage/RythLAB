@@ -33,10 +33,13 @@ pub async fn handle(app: &App, req: Request<Vec<u8>>) -> Response<Vec<u8>> {
         Some(("local", key)) => local_file(app, key, range),
         _ => Err("not found".into()),
     };
-    result.unwrap_or_else(|e| {
+    let mut res = result.unwrap_or_else(|e| {
         let status = if e == "range" { StatusCode::RANGE_NOT_SATISFIABLE } else { StatusCode::BAD_GATEWAY };
         Response::builder().status(status).body(e.into_bytes()).unwrap()
-    })
+    });
+    // 画面と別オリジンなので、これが無いと Web Audio（EQ・エフェクト）に音を渡せない
+    res.headers_mut().insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, header::HeaderValue::from_static("*"));
+    res
 }
 
 async fn youtube(app: &App, key: &str, (start, end): (u64, Option<u64>)) -> Res<Response<Vec<u8>>> {
@@ -65,8 +68,9 @@ async fn youtube(app: &App, key: &str, (start, end): (u64, Option<u64>)) -> Res<
 }
 
 fn local_file(app: &App, key: &str, (start, end): (u64, Option<u64>)) -> Res<Response<Vec<u8>>> {
-    let file = app.local.get(key).ok_or("ローカルファイルがありません")?; // 任意のパスは開かない
-    let mut f = std::fs::File::open(&file.path).map_err(err)?;
+    // 任意のパスは開かない
+    let path = app.local.read().unwrap().files.get(key).map(|f| f.path.clone()).ok_or("ローカルファイルがありません")?;
+    let mut f = std::fs::File::open(&path).map_err(err)?;
     let size = f.metadata().map_err(err)?.len();
     if start >= size {
         return Err("range".into());
@@ -78,7 +82,7 @@ fn local_file(app: &App, key: &str, (start, end): (u64, Option<u64>)) -> Res<Res
     let mut body = vec![0; (end - start + 1) as usize];
     f.seek(SeekFrom::Start(start)).map_err(err)?;
     f.read_exact(&mut body).map_err(err)?;
-    Ok(partial(body, local::content_type(&file.path), format!("bytes {start}-{end}/{size}")))
+    Ok(partial(body, local::content_type(&path), format!("bytes {start}-{end}/{size}")))
 }
 
 #[cfg(test)]

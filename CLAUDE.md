@@ -31,6 +31,7 @@ python db/import/find_circle_albums.py albums       # 同人レーベル・企�
 python db/import/build_app_db.py                    # アプリが読む曲 DB raw_local/catalog.db を作る（取得済みの JSON から。ネットには出ない）
 python db/import/fetch_artist.py "t+pazolite"        # 1組の全曲を Apple と MusicBrainz から取り、catalog.db に足す（2〜3分。アプリがアーティストを開いたときに呼ぶ）
 python db/import/fetch_artist.py --find "名前"       # 手動で追加するときの候補だけを出す。選んだ ID は --apple・--mb で渡す
+python db/import/similar_artists.py "t+pazolite"     # 似ているアーティストを ListenBrainz から取る（おすすめ用。アプリが呼ぶ）
 python prototype/shorts/server.py                   # ショート再生の試作。http://localhost:8765/ を開く（曲一覧は /songs。yt-dlp が要る）
 ```
 
@@ -51,9 +52,11 @@ cd src-tauri && cargo test            # 全テスト。1つだけなら cargo te
 
 - `src-tauri/src/`: `main.rs`（画面から呼ぶコマンド）、`db.rs`（保存データ）、`youtube.rs`（yt-dlp）、`pick.rs`（動画選び）、`spotify.rs`（検索と Soloist の起動）、`stream.rs`（音声の中継 `http://stream.localhost/yt/<key>`）、`local.rs`（ローカルファイル）、`text.rs`（表記寄せと曲の ID）。
 - `ui/`: ビルド無しの素の HTML / CSS / ES モジュール。`store.js`（データと設定）、`player.js`（再生。ショートと通常再生で共用）、`shorts.js`、`songs.js`（曲の一覧とメニュー）、`filters.js`（くわしい絞り込み。条件の判定と小窓。一覧とショートで共用）、`views.js`（曲・アルバム・いいね・プレイリスト・履歴・設定）、`main.js`（全体）。要素は `dom.js` の `h()` で作り、`innerHTML` は使わない。
+- おすすめ: `recommend.js`（点数づけ。画面に触らない。`node --test app/ui/test/recommend.test.mjs`）と `recs.js`（いいね・プレイリストの下の欄）。除外は `user.db` の `rec_blocks`、似ている人の保存は `raw_local/similar_artists.json`。
 - Mac（Apple Silicon）でもビルドする。画面は WebKit になるので、中継の URL は `convertFileSrc` で作り、修飾キーは ⌘ も受ける。OS で違う所は `cfg` で分ける（Python のコマンド名、yt-dlp の音声の形式、Soloist のデータの場所）。手順は `README.md` の「Mac で使う」。
 - データは `raw_local/` の2つの SQLite。`catalog.db` は曲データ（`build_app_db.py` で作り直せる）、`user.db` はいいね・プレイリスト・サビ記録・動画の対応・履歴・設定・無効や削除にしたアーティスト（**作り直せないので消さない**）。`user.db` は初回起動時に試作の JSON を一度だけ取り込む。以後、試作とは共有しない。
 - 曲の ID は `build_app_db.py` の `song_key` と `text.rs` の `song_key` で同じ計算。動画選びは `pick_video.py` と `pick.rs` が同じ判定。変えるときは両方直す。動画の選び方を変えたら `PICK_VERSION` も上げる。
+- ローカルファイル: 設定で機種ごとにフォルダを指定でき（`user.db` の設定 `game_folders`）、`local.rs` の `scan_game` がその機種の曲とファイル名の曲名、合わなければタグ（lofty で読むタイトル・アーティスト）で対応づける。ローカルにある曲は再生元の設定に関わらず最優先で流す（無い曲だけ Spotify・YouTube）。
 - 動作確認で自分のデータを使いたくないときは、環境変数 `RYTHLAB_DATA`（データの場所）・`RYTHLAB_ENV`（.env）で別の場所を指す。
 
 ## データの流れ

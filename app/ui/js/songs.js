@@ -227,6 +227,7 @@ export class SongList {
     this.scroll = h("div.scroll", { tabindex: "-1", onscroll: () => this.#onScroll() }, this.body, this.empty);
     this.head = h("div.row.head");
     this.bar = h("div.selection", { hidden: true });
+    if (opts.foot) this.scroll.append(opts.foot);   // 曲の下に続けて出すもの（おすすめ）
     this.el = h("div.songs" + (opts.onMove ? ".movable" : ""), null, this.head, this.scroll, this.bar);
     this.body.onclick = e => this.#click(e);
     this.body.oncontextmenu = e => this.#context(e);

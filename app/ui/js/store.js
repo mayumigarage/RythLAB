@@ -1,9 +1,10 @@
 // 曲データ・いいね・プレイリスト・設定。画面はここを見て、変わったら "change" 系のイベントで描き直す。
+import { FX_DEFAULT } from "./fx.js";
+import { artistKey } from "./recommend.js";
 const invoke = window.__TAURI__.core.invoke;
 
 export const KIND = { GAME: 0, CIRCLE: 1, RELATED: 2, OTHER: 3 };
 export const norm = s => s.normalize("NFKC").toLowerCase();
-const artistKey = name => norm(name).replace(/\s+/g, "");   // 表記の違い（全角・空白・大文字）を寄せる
 
 const DEFAULTS = {
   theme: "system",
@@ -12,8 +13,10 @@ const DEFAULTS = {
   startAt: "chorus",      // ショートの開始位置: chorus / peak / head
   auto: 30,               // ショートで自動で次へ進む秒数（0 は進まない）
   feed: { from: "random", games: [], label: "", all: false, balance: true, playlist: null, artist: "", artistKind: "all", shuffle: false, skipHeard: true, noGames: [], more: {} },   // more: 流す曲（from）ごとの、くわしい絞り込み
+  fx: structuredClone(FX_DEFAULT),   // EQ とエフェクト: {effect, level(0〜2), eq: {low, lowmid, himid, hi, filter}（各 -1〜+1）}
   repeat: "off",          // off / all / one
   presets: [],            // 保存した絞り込みの条件: [{name, filter}]
+  recSeen: {},            // おすすめに出した曲・アーティスト（更新ですぐ戻らないように）: {範囲: {songs, artists}}
 };
 
 class Store extends EventTarget {
@@ -28,6 +31,7 @@ class Store extends EventTarget {
   settings = structuredClone(DEFAULTS);
   builtAt = null;
   localKeys = new Set();
+  localFolders = [];      // 機種ごとのフォルダ: [{game, path, count}]
   fetched = new Map();    // 全曲を取ったアーティスト -> {date, note}
   fetching = null;        // 取っている途中: {name, text}
   #people = new Map();    // アーティスト -> {name, songs, spellings}
@@ -37,6 +41,8 @@ class Store extends EventTarget {
   version = 0;            // 曲が増えたり、無効・削除が変わったりするたびに増える
   #failed = new Map();    // 取れなかったアーティスト -> 理由（起動している間だけ）
   spotifyReason = "";
+  recBlocks = [];         // おすすめの除外: [{scope, kind: "song" | "artist", key, name}]
+  similar = new Map();    // アーティスト（artistKey） -> 似ている人 [{name, mbid}]
 
   invoke = invoke;
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
@@ -48,21 +54,18 @@ class Store extends EventTarget {
     for (const name of Object.keys(DEFAULTS)) {
       if (user.settings[name] == null) continue;
       const v = JSON.parse(user.settings[name]);
-      this.settings[name] = name === "feed" ? { ...DEFAULTS.feed, ...v } : v;
+      this.settings[name] = name === "feed" ? { ...DEFAULTS.feed, ...v } : name === "fx" ? { ...DEFAULTS.fx, ...v, eq: { ...DEFAULTS.fx.eq, ...v.eq } } : v;
     }
+    this.emit("setting", "fx");   // 起動時にプレーヤーが先に作られるので、読み込んだ設定を渡す
     if (!user.settings.volumes && user.settings.volume) {   // 音量が1つだけだったときの設定
       const v = JSON.parse(user.settings.volume);
       this.settings.volumes = { youtube: v, spotify: v };
     }
     this.#states = new Map(user.artist_states.map(([name, state]) => [artistKey(name), { name, state }]));
     this.version++;
+    this.recBlocks = user.rec_blocks.map(([scope, kind, key, name]) => ({ scope, kind, key, name }));
     this.spotifyReason = user.spotify_reason || "";
-    for (const s of user.local) {
-      const song = this.song(s);
-      if (!song.games.length && song.kind === KIND.OTHER) { song.games = ["ローカル"]; song.target = true; this.songs.push(song); this.#index(song); }
-      this.localKeys.add(song.key);
-    }
-    if (this.settings.source === "local" && !this.localKeys.size) this.settings.source = "spotify";
+    this.readLocal(user.local);
     for (const [key, [video, duration, views, error]] of Object.entries(user.videos)) {
       const s = this.byKey.get(key);
       if (s) Object.assign(s, { video, duration, views, error });
@@ -72,6 +75,25 @@ class Store extends EventTarget {
     for (const [key, duration] of Object.entries(user.on_spotify)) { const s = this.byKey.get(key); if (s) { s.onSpotify = true; s.duration ??= duration; } }
     this.liked = new Map(user.likes.map((s, i) => [this.song(s).key, i]));
     this.setPlaylists(user.playlists);
+  }
+
+  /** ローカルファイルの曲（機種のフォルダと local_music）。曲データに無い曲は「ローカル」に入れる。 */
+  readLocal({ songs, folders }) {
+    this.localKeys = new Set();
+    this.localFolders = folders;
+    for (const s of songs) {
+      const song = this.song(s);
+      if (!song.games.length && song.kind === KIND.OTHER) { song.games = ["ローカル"]; song.target = true; this.songs.push(song); this.#index(song); }
+      this.localKeys.add(song.key);
+    }
+    if (this.settings.source === "local" && !this.localKeys.size) this.settings.source = "spotify";
+  }
+
+  /** フォルダを変えたあと、読み直した結果を反映する。 */
+  async reloadLocal(rescan = false) {
+    this.readLocal(await invoke(rescan ? "rescan_local" : "local_state"));
+    this.version++;
+    this.emit("local");
   }
 
   readCatalog(c) {
@@ -128,6 +150,16 @@ class Store extends EventTarget {
   }
 
   hasArtist(name) { return this.#people.has(artistKey(name)); }
+
+  // ---- おすすめの除外 ----
+
+  async setRecBlock(block, on) {
+    await invoke("set_rec_block", { ...block, on });
+    const same = b => b.scope === block.scope && b.kind === block.kind && b.key === block.key;
+    this.recBlocks = this.recBlocks.filter(b => !same(b));
+    if (on) this.recBlocks.unshift(block);
+    this.emit("rec-blocks");
+  }
 
   // 無効: 検索すれば出るが、一覧と「おまかせ」には出さない。削除: どこにも出さない（設定から戻せる）。
   // どちらも、いいね・プレイリスト・履歴・アルバムの曲はそのまま残す。
@@ -284,7 +316,8 @@ class Store extends EventTarget {
 
   /** 今の再生元で鳴らせる見込みがあるか（探して無かった曲だけ false）。 */
   playable(s) {
-    if (this.settings.source === "local") return this.localKeys.has(s.key);
+    if (this.localKeys.has(s.key)) return true;   // ローカルにあれば、再生元に関わらず流せる
+    if (this.settings.source === "local") return false;
     return !s.error || (this.usesSpotify && s.onSpotify);
   }
   get usesSpotify() { return this.settings.source === "spotify" && !this.spotifyReason; }

@@ -4,6 +4,7 @@
 import { store } from "./store.js";
 import { SpotifyPlayer } from "./spotify.js";
 import { toast } from "./dom.js";
+import { Fx } from "./fx.js";
 
 // 中継の URL は OS で形が違う（Windows は http://stream.localhost/、Mac は stream://localhost/）
 const streamUrl = path => window.__TAURI__.core.convertFileSrc("", "stream") + path;
@@ -45,6 +46,10 @@ class Player extends EventTarget {
     this.audio = new Audio();
     this.spare = new Audio();   // 次の曲を読み込んでおく方。曲が変わるときに audio と入れ替える
     this.audio.preload = this.spare.preload = "auto";
+    this.fx = new Fx();   // EQ とエフェクト。<audio> の音だけに効く（Spotify は別に鳴るので効かない）
+    this.fx.attach(this.audio); this.fx.attach(this.spare);
+    this.fx.apply(store.settings.fx);
+    store.on("setting", name => name === "fx" && this.fx.apply(store.settings.fx));
     this.spotify = new SpotifyPlayer();
     this.out = this.audio;
     for (const p of [this.audio, this.spare, this.spotify]) {

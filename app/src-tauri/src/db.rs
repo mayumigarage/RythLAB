@@ -36,6 +36,9 @@ CREATE TABLE IF NOT EXISTS song_prefs (key TEXT PRIMARY KEY, no_spotify INTEGER 
 CREATE TABLE IF NOT EXISTS artist_states (key TEXT PRIMARY KEY, name TEXT NOT NULL, state TEXT NOT NULL);  -- muted: 無効 / deleted: 削除
 CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, key TEXT NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL, played_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS history_key ON history(key);
+-- おすすめから除外した曲・アーティスト。scope は '': どこでも / 'likes' / プレイリストの id
+CREATE TABLE IF NOT EXISTS rec_blocks (
+  scope TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (scope, kind, key));
 ";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -276,6 +279,16 @@ impl Db {
         self.find_songs(&[key.to_string()]).pop()
     }
 
+    /// その機種に収録されている曲（ローカルのフォルダの曲名合わせ用）。
+    pub fn game_songs(&self, game: &str) -> Vec<Song> {
+        let Some(con) = self.catalog() else { return vec![] };
+        let Ok(mut q) = con.prepare("SELECT s.key, s.title, s.artist FROM songs s JOIN song_games g ON g.key = s.key WHERE g.game = ?") else {
+            return vec![];
+        };
+        let rows = q.query_map([game], |r| Ok(Song { key: r.get(0)?, title: r.get(1)?, artist: r.get(2)? }));
+        rows.map(|r| r.flatten().collect()).unwrap_or_default()
+    }
+
     /// 曲データに無くても、いいね・プレイリスト・履歴に残っている曲は見つける。
     pub fn find_songs(&self, keys: &[String]) -> Vec<Song> {
         let row = |r: &rusqlite::Row| Ok(Song { key: r.get(0)?, title: r.get(1)?, artist: r.get(2)? });
@@ -448,6 +461,30 @@ impl Db {
         .map_err(err)
     }
 
+    // ---- おすすめの除外 ----
+
+    /// [[scope, kind, key, name]]（kind は song か artist。新しい順）
+    pub fn rec_blocks(&self) -> Res<Vec<(String, String, String, String)>> {
+        let con = self.con();
+        let mut q = con.prepare("SELECT scope, kind, key, name FROM rec_blocks ORDER BY rowid DESC").map_err(err)?;
+        let rows = q.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).map_err(err)?;
+        rows.collect::<Result<_, _>>().map_err(err)
+    }
+
+    pub fn set_rec_block(&self, scope: &str, kind: &str, key: &str, name: &str, on: bool) -> Res<()> {
+        if !matches!(kind, "song" | "artist") {
+            return Err("除外の種類が正しくありません".into());
+        }
+        let con = self.con();
+        if on {
+            con.execute("INSERT OR REPLACE INTO rec_blocks VALUES (?,?,?,?)", [scope, kind, key, name])
+        } else {
+            con.execute("DELETE FROM rec_blocks WHERE scope=? AND kind=? AND key=?", [scope, kind, key])
+        }
+        .map(drop)
+        .map_err(err)
+    }
+
     // ---- プレイリスト ----
 
     pub fn playlists(&self) -> Res<Vec<Value>> {
@@ -498,7 +535,10 @@ impl Db {
     }
 
     pub fn delete_playlist(&self, id: i64) -> Res<()> {
-        self.con().execute("DELETE FROM playlists WHERE id=?", [id]).map(drop).map_err(err)
+        let con = self.con();
+        // id は使い回されることがあるので、このリストだけの除外も消す
+        con.execute("DELETE FROM rec_blocks WHERE scope=?", [id.to_string()]).map_err(err)?;
+        con.execute("DELETE FROM playlists WHERE id=?", [id]).map(drop).map_err(err)
     }
 
     /// 末尾に足す。もう入っている曲は足さない。足した数を返す。
@@ -705,6 +745,23 @@ mod tests {
         assert!(db.set_artist_state("x", Some("?")).is_err());
         db.set_artist_state("DJ Noriken", None).unwrap();
         assert!(db.artist_states().unwrap().is_empty());
+    }
+
+    #[test]
+    fn おすすめの除外は範囲ごとに残り_プレイリストと一緒に消える() {
+        let dir = temp("rec-blocks");
+        let db = Db::open(&dir).unwrap();
+        let id = db.create_playlist("夜", &[]).unwrap();
+        db.set_rec_block("", "artist", "a", "A", true).unwrap();
+        db.set_rec_block(&id.to_string(), "song", "k", "曲", true).unwrap();
+        assert!(db.set_rec_block("", "?", "k", "x", true).is_err());
+        drop(db);
+        let db = Db::open(&dir).unwrap();
+        assert_eq!(db.rec_blocks().unwrap().len(), 2);
+        db.delete_playlist(id).unwrap();
+        assert_eq!(db.rec_blocks().unwrap().len(), 1);
+        db.set_rec_block("", "artist", "a", "A", false).unwrap();
+        assert!(db.rec_blocks().unwrap().is_empty());
     }
 
     #[test]

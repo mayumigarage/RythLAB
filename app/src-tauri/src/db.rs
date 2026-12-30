@@ -36,6 +36,8 @@ CREATE TABLE IF NOT EXISTS song_prefs (key TEXT PRIMARY KEY, no_spotify INTEGER 
 CREATE TABLE IF NOT EXISTS artist_states (key TEXT PRIMARY KEY, name TEXT NOT NULL, state TEXT NOT NULL);  -- muted: 無効 / deleted: 削除
 CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, key TEXT NOT NULL, title TEXT NOT NULL, artist TEXT NOT NULL, played_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS history_key ON history(key);
+-- Spotify に書き出した先。scope は 'likes' / プレイリストの id（書き出し直すと同じ所を置き換える）
+CREATE TABLE IF NOT EXISTS spotify_exports (scope TEXT PRIMARY KEY, playlist_id TEXT NOT NULL);
 -- おすすめから除外した曲・アーティスト。scope は '': どこでも / 'likes' / プレイリストの id
 CREATE TABLE IF NOT EXISTS rec_blocks (
   scope TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY (scope, kind, key));
@@ -538,6 +540,7 @@ impl Db {
         let con = self.con();
         // id は使い回されることがあるので、このリストだけの除外も消す
         con.execute("DELETE FROM rec_blocks WHERE scope=?", [id.to_string()]).map_err(err)?;
+        con.execute("DELETE FROM spotify_exports WHERE scope=?", [id.to_string()]).map_err(err)?;
         con.execute("DELETE FROM playlists WHERE id=?", [id]).map(drop).map_err(err)
     }
 
@@ -588,6 +591,16 @@ impl Db {
     pub fn export_playlist(name: &str, songs: &[Song]) -> String {
         let list: Vec<Value> = songs.iter().map(|s| json!({"title": s.title, "artist": s.artist})).collect();
         serde_json::to_string_pretty(&json!({"app": "RythLAB", "version": 1, "name": name, "songs": list})).unwrap_or_default()
+    }
+
+    // ---- Spotify への書き出し先 ----
+
+    pub fn spotify_export(&self, scope: &str) -> Option<String> {
+        self.con().query_row("SELECT playlist_id FROM spotify_exports WHERE scope=?", [scope], |r| r.get(0)).ok()
+    }
+
+    pub fn set_spotify_export(&self, scope: &str, playlist_id: &str) -> Res<()> {
+        self.con().execute("INSERT OR REPLACE INTO spotify_exports VALUES (?,?)", [scope, playlist_id]).map(drop).map_err(err)
     }
 
     // ---- 動画 ----

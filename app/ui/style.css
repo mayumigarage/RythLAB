@@ -320,6 +320,18 @@ button.icon.big { width: 52px; height: 52px; background: var(--raise); }
 .filter-panel h3 { font-size: 14px; } .filter-panel h3 small { font-weight: 400; margin-left: 8px; }
 .filter-panel .segments { flex-wrap: wrap; } .filter-panel .segments button { padding: 4px 10px; font-size: 13px; } .filter-panel input[type=search] { width: 100%; }
 .filter-panel .chips button { font-size: 13px; padding: 2px 10px; }
+.filter-panel .tokens { padding: 0; margin: 0; }
+/* ジャンル・同人レーベルの切り替え */
+.filter-panel details { justify-self: stretch; }
+.filter-panel details[open], .filter-body details[open] { display: grid; gap: 10px; }
+summary { cursor: pointer; } summary small { margin-left: 8px; }
+details > .buttons { display: flex; gap: 8px; }
+.toggles { display: grid; gap: 4px; }
+.toggle { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; }
+.toggle input { appearance: none; margin: 0; width: 34px; height: 20px; border-radius: 10px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
+.toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .4); transition: translate .15s; }
+.toggle input:checked { background: var(--tap-strong); }
+.toggle input:checked::after { translate: 14px 0; }
 /* 幅が足りないときは、上下のボタンをしまい（ホイールとキーで送れる）、条件はアイコンだけにする */
 @container (max-width: 860px) {
   .nav { display: none; }
@@ -348,6 +360,7 @@ dialog > header + .filter-dialog { padding: 0; gap: 0; }
 .filter-dialog > footer { border-top: 1px solid var(--line); margin: 0; padding: 12px 22px; justify-content: space-between; }
 dialog footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 dialog .choose { gap: 2px; padding: 4px 12px 14px; overflow-y: auto; }
+dialog .missing { margin: 0; padding-left: 20px; max-height: 30vh; overflow-y: auto; font-size: 13px; }
 .choose button { background: none; justify-content: flex-start; gap: 12px; padding: 10px; flex: none; }
 .choose button:hover:not(:disabled) { background: var(--raise); }
 .choose span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; }
@@ -404,3 +417,4 @@ body[data-view=shorts] #toasts { bottom: 32px; }
 .rec-row .names b, .rec-row .names small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rec-row .names b { font-weight: 500; }
 .rec-row .names small { color: var(--sub); }
+.saved-line { padding: 0 24px 12px; align-items: center; max-height: 92px; overflow-y: auto; } .saved-line[hidden] { display: none; }

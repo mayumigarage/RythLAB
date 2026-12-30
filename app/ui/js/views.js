@@ -1,12 +1,12 @@
 // 曲・アルバム・いいね・プレイリスト・履歴の画面。
 import { store, coverOf, norm, KINDS, inKind } from "./store.js";
-import { $, h, icon, iconButton, count, fmt, toast, askText, confirmDialog, menuAt, fill, MAC, MOD } from "./dom.js";
+import { $, h, icon, iconButton, count, fmt, toast, askText, confirmDialog, dialog, menuAt, fill, MAC, MOD } from "./dom.js";
 import { player } from "./player.js";
 import { SongList, SORTS, filterText, addToPlaylist, toggleLike, artistChips, playArtistShorts, addArtist, setArtistState } from "./songs.js";
 import { startShorts, volumeControl } from "./shorts.js";
 import { Recommendations, blockList } from "./recs.js";
 import { EFFECTS, EQ_SLIDERS, FX_DEFAULT } from "./fx.js";
-import { EMPTY, conditions, matcher, openFilter, tokens } from "./filters.js";
+import { EMPTY, conditions, matcher, openFilter, presetItems, savePreset, tokens } from "./filters.js";
 
 const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
 const searchBox = (placeholder, oninput) => {
@@ -65,6 +65,24 @@ function libraryView() {
   const toggles = h("div.chips");
   const artist = h("div.artist-line", { hidden: true });   // 選んだアーティスト。選んでいないときは、検索で見つかった人
   const status = h("small", { role: "status" });
+
+  const saved = h("div.chips.presets.saved-line");   // この画面の条件を保存したもの
+  const current = () => {
+    const { sort, ...rest } = state;   // 並び順は条件に含めない
+    return { ...rest, game: game.value, genre: genre.value, label: label.value, search: input.value, more: more.value };
+  };
+  function drawPresets() {
+    saved.hidden = !store.settings.libraryPresets.length;
+    fill(saved, h("small", null, "保存した条件"), presetItems("libraryPresets", applyPreset, drawPresets));
+  }
+  function applyPreset({ game: g, genre: j, label: l, search, more: m, ...rest }) {
+    Object.assign(state, rest);
+    input.value = search; game.value = g; drawGenres(); genre.value = j; label.value = l;
+    more.value = m; more.draw();
+    apply();
+    if (state.artist) store.wantArtist(state.artist);
+  }
+  const save = h("button", { title: "種類・機種・検索など、この画面の条件を保存します", onclick: async () => { if (await savePreset("libraryPresets", current())) drawPresets(); } }, icon("plus"), "条件を保存");
 
   const openArtist = name => store.emit("navigate", { view: "library", artist: name });
   function drawArtist() {
@@ -133,7 +151,7 @@ function libraryView() {
         { label: `表示中の${count(shown.length)}曲をプレイリストに追加`, icon: "plus", run: () => shown.length > 2000 ? toast("2,000曲以下に絞り込んでください", { error: true }) : addToPlaylist(shown) },
         { label: "再生リストの最後に追加", icon: "queue", run: () => player.addToQueue(shown) },
       ])))),
-    h("div.filters-line", null, kinds, game, genre, label, toggles, more.button), artist, more.bar, list.el);
+    h("div.filters-line", null, kinds, game, genre, label, toggles, more.button, save), saved, artist, more.bar, list.el);
   store.on("fetch", () => state.artist && drawArtist());
   store.on("artist-state", () => el.hidden || apply({ keep: true }));
   store.on("artist", ({ error }) => {
@@ -149,6 +167,7 @@ function libraryView() {
       options(game, "すべての機種", store.games);
       options(label, "すべてのレーベル", store.labels);
       drawGenres();
+      drawPresets();
     },
     show(p) {
       if (p.artist) {   // ほかの画面から「このアーティストの曲」
@@ -219,6 +238,29 @@ function playlistView() {
   const exportFile = async () => {
     try { if (await store.invoke("export_playlist", { id })) toast("書き出しました"); } catch (e) { toast(String(e), { error: true }); }
   };
+  const exportStatus = h("small", { role: "status" });
+  let exporting = false;
+  async function exportSpotify() {
+    if (exporting) return toast("Spotify に書き出し中です");
+    const at = id, name = at == null ? "RythLAB いいね" : store.playlist(at).name;
+    if (!songs.length) return toast("曲がありません", { error: true });
+    if (!await confirmDialog("Spotify に書き出す", `「${name}」（${count(songs.length)}曲）を Spotify の非公開プレイリストにします。前に書き出したことがあれば、その中身を置き換えます（Spotify で足した曲は消えます）。`, "書き出す")) return;
+    exporting = true;
+    const progress = new window.__TAURI__.core.Channel();
+    progress.onmessage = text => fill(exportStatus, h("span.spinner"), text);
+    progress.onmessage("Spotify に書き出しています");
+    try {
+      const r = await store.invoke("export_spotify", { id: at, progress });
+      dialog("Spotify に書き出しました", close => h("div", null,
+        h("p", null, `「${name}」に${count(r.count)}曲を${r.updated ? "入れ直しました" : "入れました"}。`),
+        r.missing.length > 0 && h("p", null, `Spotify で見つからなかった${count(r.missing.length)}曲は入っていません。`),
+        r.missing.length > 0 && h("ul.missing", null, r.missing.map(s => h("li", null, `${s.artist} - ${s.title}`))),
+        h("footer", null, h("button", { onclick: () => close() }, "閉じる"),
+          h("button.primary", { autofocus: true, onclick: () => { store.invoke("open_url", { url: r.url }); close(); } }, icon("external"), "Spotify で開く"))));
+    } catch (e) { toast(`Spotify に書き出せませんでした: ${e}`, { error: true }); }
+    exporting = false;
+    fill(exportStatus);
+  }
   const rename = async () => {
     const name = await askText("名前を変更", store.playlist(id).name, "変更");
     if (name) { await store.invoke("rename_playlist", { id, name }); store.reloadPlaylists(); }
@@ -243,6 +285,7 @@ function playlistView() {
       h("button", { onclick: () => shown.length && startShorts({ ...(id == null ? { from: "likes" } : { from: "playlist", playlist: id }), more: more.value }) }, icon("shorts"), "ショートで流す"),
       iconButton("more", "その他の操作", e => menuAt(e.currentTarget, [
         p && { label: "名前を変更", icon: "edit", run: rename },
+        { label: "Spotify に書き出す", icon: "export", run: exportSpotify },
         { label: "ファイルに書き出す", icon: "export", run: exportFile },
         !p && { label: "いいねをプレイリストにコピー", icon: "plus", run: () => addToPlaylist(songs) },
         p && { label: "削除", icon: "trash", danger: true, run: drop },
@@ -256,7 +299,7 @@ function playlistView() {
     songs = id == null ? store.likedSongs().reverse() : store.playlist(id).songs.slice();   // いいねは新しい順
     draw(keep);
   }
-  const el = h("section.page", null, h("header.page-head", null, title, total, box, buttons), h("div.filters-line", null, more.button, more.bar), list.el);
+  const el = h("section.page", null, h("header.page-head", null, title, total, box, buttons), h("div.filters-line", null, more.button, more.bar, exportStatus), list.el);
   store.on("likes", () => id == null && !el.hidden && refresh(true));
   store.on("playlists", () => id != null && !el.hidden && refresh(true));
   return {

@@ -316,6 +316,22 @@ async fn export_playlist(handle: tauri::AppHandle, app: Ctx<'_>, id: Option<i64>
     Ok(true)
 }
 
+/// id が無いときは「いいね」を、Spotify の非公開プレイリストにする。前に書き出した先があれば中身を置き換える。
+#[tauri::command]
+async fn export_spotify(handle: tauri::AppHandle, app: Ctx<'_>, id: Option<i64>, progress: tauri::ipc::Channel<String>) -> Res<Value> {
+    let (scope, name, songs) = match id {
+        Some(id) => (id.to_string(), app.db.playlist_name(id)?, app.db.playlist_songs(id)?),
+        None => {
+            let mut likes = app.db.likes()?;
+            likes.reverse(); // 画面と同じ、新しい順
+            ("likes".into(), "RythLAB いいね".into(), likes)
+        }
+    };
+    let open = |url: &str| handle.opener().open_url(url, None::<&str>).map_err(err);
+    let report = |text: String| drop(progress.send(text));
+    app.spotify.export(&app.db, &scope, &name, &songs, open, report).await
+}
+
 #[tauri::command(async)]
 fn import_playlist(app: Ctx, text: String) -> Res<Value> {
     let (id, count) = app.db.import_playlist(&text)?;
@@ -485,7 +501,7 @@ fn main() {
             load_catalog, load_user, set_setting, song_detail, resolve, spotify_player, spotify_pair, set_chorus, set_like,
             add_history, load_history, clear_history, search_videos, pin_video, forget_video, set_no_spotify,
             create_playlist, add_to_playlist, arrange_playlist, rename_playlist, delete_playlist, load_playlists,
-            export_playlist, import_playlist, tool_status, update_ytdlp, rebuild_catalog, fetch_artist, find_artists, set_artist_state, similar_artists, set_rec_block, open_url, open_data_dir,
+            export_playlist, export_spotify, import_playlist, tool_status, update_ytdlp, rebuild_catalog, fetch_artist, find_artists, set_artist_state, similar_artists, set_rec_block, open_url, open_data_dir,
             pick_game_folder, clear_game_folder, rescan_local, local_state,
         ])
         .build(tauri::generate_context!())

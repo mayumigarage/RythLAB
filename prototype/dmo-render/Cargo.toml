@@ -1,0 +1,15 @@
+[package]
+name = "dmo-render"
+version = "0.1.0"
+description = "曲ファイルを本物の DirectSound DMO に通して WAV に保存する試作（Windows 専用）"
+edition = "2021"
+publish = false
+
+[dependencies]
+symphonia = { version = "0.5", features = ["mp3", "aac", "isomp4"] }
+windows = { version = "0.62", features = [
+    "Win32_Media_Audio",
+    "Win32_Media_Audio_DirectSound",
+    "Win32_Media_DxMediaObjects",
+    "Win32_System_Com",
+] }

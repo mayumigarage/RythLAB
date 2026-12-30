@@ -50,8 +50,9 @@ cd src-tauri && cargo test            # 全テスト。1つだけなら cargo te
 
 ## アプリの構成（`app/`）
 
-- `src-tauri/src/`: `main.rs`（画面から呼ぶコマンド）、`db.rs`（保存データ）、`youtube.rs`（yt-dlp）、`pick.rs`（動画選び）、`spotify.rs`（検索と Soloist の起動）、`stream.rs`（音声の中継 `http://stream.localhost/yt/<key>`）、`local.rs`（ローカルファイル）、`text.rs`（表記寄せと曲の ID）。
+- `src-tauri/src/`: `main.rs`（画面から呼ぶコマンド）、`db.rs`（保存データ）、`youtube.rs`（yt-dlp）、`pick.rs`（動画選び）、`spotify.rs`（検索と Soloist の起動）と `spotify/export.rs`（いいね・プレイリストの書き出し。利用者のログインは PKCE）、`stream.rs`（音声の中継 `http://stream.localhost/yt/<key>`）、`local.rs`（ローカルファイル）、`text.rs`（表記寄せと曲の ID）。
 - `ui/`: ビルド無しの素の HTML / CSS / ES モジュール。`store.js`（データと設定）、`player.js`（再生。ショートと通常再生で共用）、`shorts.js`、`songs.js`（曲の一覧とメニュー）、`filters.js`（くわしい絞り込み。条件の判定と小窓。一覧とショートで共用）、`views.js`（曲・アルバム・いいね・プレイリスト・履歴・設定）、`main.js`（全体）。要素は `dom.js` の `h()` で作り、`innerHTML` は使わない。
+- ショートのジャンル・同人レーベルの切り替えと、複数アーティストのまぜ方は `feed.js`（画面に触らない。`node --test app/ui/test/feed.test.mjs`）。
 - おすすめ: `recommend.js`（点数づけ。画面に触らない。`node --test app/ui/test/recommend.test.mjs`）と `recs.js`（いいね・プレイリストの下の欄）。除外は `user.db` の `rec_blocks`、似ている人の保存は `raw_local/similar_artists.json`。
 - Mac（Apple Silicon）でもビルドする。画面は WebKit になるので、中継の URL は `convertFileSrc` で作り、修飾キーは ⌘ も受ける。OS で違う所は `cfg` で分ける（Python のコマンド名、yt-dlp の音声の形式、Soloist のデータの場所）。手順は `README.md` の「Mac で使う」。
 - データは `raw_local/` の2つの SQLite。`catalog.db` は曲データ（`build_app_db.py` で作り直せる）、`user.db` はいいね・プレイリスト・サビ記録・動画の対応・履歴・設定・無効や削除にしたアーティスト（**作り直せないので消さない**）。`user.db` は初回起動時に試作の JSON を一度だけ取り込む。以後、試作とは共有しない。

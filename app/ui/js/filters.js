@@ -142,6 +142,25 @@ function readLength(text) {
   return text.trim() && Number.isFinite(+text) && +text >= 0 ? +text * 60 : null;
 }
 
+// ---- 保存した条件 ----
+
+/** 名前を聞いて、条件を設定の key に保存する。同じ名前は上書き。保存したら true。 */
+export async function savePreset(key, value) {
+  const filter = structuredClone(value);   // 名前を入れている間に変わらないように
+  const name = await askText("条件を保存", "", "保存");
+  if (!name) return false;
+  store.set(key, [...store.settings[key].filter(p => p.name !== name), { name, filter }]);
+  return true;
+}
+
+/** 保存した条件の札（消すボタンつき）。押すと apply(条件)。消したら redraw()。 */
+export const presetItems = (key, apply, redraw) => store.settings[key].map(p => h("span", null,
+  h("button", { onclick: () => apply(structuredClone(p.filter)) }, p.name),
+  iconButton("close", `「${p.name}」を消す`, async () => {
+    if (await confirmDialog("保存した条件を消す", `「${p.name}」を消します。`, "消す")) store.set(key, store.settings[key].filter(x => x.name !== p.name));
+    redraw();
+  })));
+
 // ---- 小窓 ----
 
 const top = (values, limit = Infinity) => {   // 多い順に [名前, 曲数]
@@ -201,24 +220,9 @@ export function openFilter(value, { onchange, total, skip = [] }) {
     return h("div.words", null, h("div.range", null, h("span", null, label), input, h("button", { onclick: () => add(1) }, "含む"), h("button", { onclick: () => add(-1) }, "除く")), list, chips);
   };
 
-  const presets = () => {
-    const list = store.settings.presets;
-    const save = async () => {
-      const name = await askText("条件を保存", "", "保存");
-      if (!name) return;
-      store.set("presets", [...store.settings.presets.filter(p => p.name !== name), { name, filter: f }]);
-      draw();
-    };
-    return section("保存した条件", "曲・プレイリスト・ショートで共通", h("div.chips.presets", null,
-      list.map(p => h("span", null,
-        h("button", { onclick: () => { f = full(p.filter); draw(); changed(); } }, p.name),
-        iconButton("close", `「${p.name}」を消す`, async () => {
-          if (!await confirmDialog("保存した条件を消す", `「${p.name}」を消します。`, "消す")) return;
-          store.set("presets", store.settings.presets.filter(x => x.name !== p.name));
-          draw();
-        }))),
-      h("button", { onclick: save }, "＋ いまの条件を保存")));
-  };
+  const presets = () => section("保存した条件", "曲・プレイリスト・ショートで共通", h("div.chips.presets", null,
+    presetItems("presets", v => { f = full(v); draw(); changed(); }, () => draw()),
+    h("button", { onclick: async () => { if (await savePreset("presets", f)) draw(); } }, "＋ いまの条件を保存")));
 
   function draw() {
     const at = body.scrollTop;

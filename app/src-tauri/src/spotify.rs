@@ -4,6 +4,9 @@
 //! - 設定はリポジトリ直下の .env。そろっていなければ Spotify は使わず、YouTube だけで鳴らす。
 //! - 検索は再生する曲を1曲ずつ行い、保存するのは URI と長さだけ。
 //! - 検索結果の中身はコンソールやログに出さない（docs/decisions.md 2026-12-11）。
+//! - プレイリストの書き出し（利用者のアカウントに書き込む）は spotify/export.rs。
+mod export;
+
 use crate::db::{err, now, Db, Res, Song};
 use crate::pick::{match_key, names_of};
 use fancy_regex::Regex;
@@ -30,6 +33,8 @@ struct Session {
     token: String,
     token_expire: i64,
     blocked_until: i64, // 回数制限がかかったら、この時刻まで検索しない
+    user_token: String, // 書き出し用（利用者としてログインした分）
+    user_expire: i64,
 }
 
 pub struct Spotify {
@@ -37,6 +42,7 @@ pub struct Spotify {
     http: reqwest::Client,
     session: Mutex<Session>,
     process: tokio::sync::Mutex<Option<Child>>,
+    exporting: tokio::sync::Mutex<()>,
 }
 
 fn load_env(path: &Path) -> HashMap<String, String> {
@@ -89,7 +95,7 @@ fn pick_track<'a>(items: &'a [Value], title: &str, artist: &str) -> Option<&'a V
 
 impl Spotify {
     pub fn new(env_path: &Path, http: reqwest::Client) -> Self {
-        Spotify { env: load_env(env_path), http, session: Default::default(), process: Default::default() }
+        Spotify { env: load_env(env_path), http, session: Default::default(), process: Default::default(), exporting: Default::default() }
     }
 
     fn env(&self, key: &str) -> &str {
@@ -109,25 +115,29 @@ impl Spotify {
 
     /// 曲の (URI, 長さ)。Spotify に無いときと、今は調べられないときは None。
     pub async fn find(&self, db: &Db, song: &Song) -> Option<(String, f64)> {
-        if self.unavailable_reason().is_some() || db.no_spotify(&song.key) {
+        if self.unavailable_reason().is_some() {
             return None;
+        }
+        self.lookup(db, song).await.unwrap_or_else(|e| {
+            eprintln!("Spotify の検索に失敗: {e}"); // 検索結果の中身は含まれない
+            None
+        })
+    }
+
+    /// find と同じだが、「無い」(Ok(None)) と「今は調べられない」(Err) を分ける。Soloist が無くても使える。
+    async fn lookup(&self, db: &Db, song: &Song) -> Res<Option<(String, f64)>> {
+        if db.no_spotify(&song.key) {
+            return Ok(None);
         }
         if let Some(known) = db.spotify(&song.key, MATCH_VERSION) {
-            return known;
+            return Ok(known);
         }
         if now() < self.session.lock().unwrap().blocked_until {
-            return None;
+            return Err("回数制限中です".into());
         }
-        match self.search(song).await {
-            Ok(hit) => {
-                let _ = db.save_spotify(&song.key, hit.as_ref(), MATCH_VERSION);
-                hit
-            }
-            Err(e) => {
-                eprintln!("Spotify の検索に失敗: {e}"); // 検索結果の中身は含まれない
-                None
-            }
-        }
+        let hit = self.search(song).await?;
+        let _ = db.save_spotify(&song.key, hit.as_ref(), MATCH_VERSION);
+        Ok(hit)
     }
 
     async fn search(&self, song: &Song) -> Res<Option<(String, f64)>> {

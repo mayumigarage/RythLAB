@@ -12,10 +12,12 @@ const DEFAULTS = {
   source: "spotify",      // spotify（無い曲は YouTube）/ youtube / local
   startAt: "chorus",      // ショートの開始位置: chorus / peak / head
   auto: 30,               // ショートで自動で次へ進む秒数（0 は進まない）
-  feed: { from: "random", games: [], label: "", all: false, balance: true, playlist: null, artist: "", artistKind: "all", shuffle: false, skipHeard: true, noGames: [], more: {} },   // more: 流す曲（from）ごとの、くわしい絞り込み
+  feed: { from: "random", games: [], offLabels: [], offGenres: {}, all: false, balance: true, playlist: null, artists: [], artistKind: "all", shuffle: false, skipHeard: true, noGames: [], more: {} },   // more: 流す曲（from）ごとの、くわしい絞り込み
   fx: structuredClone(FX_DEFAULT),   // EQ とエフェクト: {effect, level(0〜2), eq: {low, lowmid, himid, hi, filter}（各 -1〜+1）}
   repeat: "off",          // off / all / one
-  presets: [],            // 保存した絞り込みの条件: [{name, filter}]
+  presets: [],            // 保存した絞り込みの条件: [{name, filter}]。くわしい絞り込みの小窓のぶん
+  libraryPresets: [],     // 曲の画面の条件をまるごと保存したもの（同じ形）
+  shortsPresets: [],      // ショートの「流す曲」をまるごと保存したもの（同じ形）
   recSeen: {},            // おすすめに出した曲・アーティスト（更新ですぐ戻らないように）: {範囲: {songs, artists}}
 };
 
@@ -56,6 +58,11 @@ class Store extends EventTarget {
       const v = JSON.parse(user.settings[name]);
       this.settings[name] = name === "feed" ? { ...DEFAULTS.feed, ...v } : name === "fx" ? { ...DEFAULTS.fx, ...v, eq: { ...DEFAULTS.fx.eq, ...v.eq } } : v;
     }
+    // 以前の設定（アーティストは1組、レーベルは1つだけ選ぶ）を移す
+    const { artist, label, ...feed } = this.settings.feed;
+    if (artist && !feed.artists.length) feed.artists = [artist];
+    if (label && !feed.offLabels.length) feed.offLabels = ["", ...this.labels.map(l => l.name).filter(n => n !== label)];
+    this.settings.feed = feed;
     this.emit("setting", "fx");   // 起動時にプレーヤーが先に作られるので、読み込んだ設定を渡す
     if (!user.settings.volumes && user.settings.volume) {   // 音量が1つだけだったときの設定
       const v = JSON.parse(user.settings.volume);

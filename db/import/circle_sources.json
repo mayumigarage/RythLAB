@@ -1,0 +1,168 @@
+{
+ "labels": [
+  {
+   "name": "Diverse System",
+   "mbids": [
+    "b6fc4b77-f362-4598-9a39-509d5aed1a26"
+   ],
+   "status": "名前一致",
+   "matches": [
+    {
+     "id": "b6fc4b77-f362-4598-9a39-509d5aed1a26",
+     "name": "Diverse System",
+     "area": "Tokyo",
+     "score": 100
+    }
+   ]
+  },
+  {
+   "name": "HARDCORE TANO*C",
+   "mbids": [
+    "d2f9e8bc-87c5-4746-81c0-458e2fb841fd"
+   ],
+   "status": "名前一致",
+   "matches": [
+    {
+     "id": "d2f9e8bc-87c5-4746-81c0-458e2fb841fd",
+     "name": "HARDCORE TANO*C",
+     "area": "Japan",
+     "score": 100
+    }
+   ]
+  },
+  {
+   "name": "MEGAREX",
+   "mbids": [
+    "605f418d-3670-4a16-afcd-90d34a2155fc"
+   ],
+   "status": "名前一致",
+   "matches": [
+    {
+     "id": "605f418d-3670-4a16-afcd-90d34a2155fc",
+     "name": "MEGAREX",
+     "area": "Japan",
+     "score": 100
+    }
+   ]
+  },
+  {
+   "name": "wavforme",
+   "mbids": [
+    "c3e63bd6-1bcb-41d1-837f-55d0e0d994bd"
+   ],
+   "status": "名前一致",
+   "matches": [
+    {
+     "id": "c3e63bd6-1bcb-41d1-837f-55d0e0d994bd",
+     "name": "wavforme",
+     "area": "Japan",
+     "score": 100
+    }
+   ]
+  },
+  {
+   "name": "S2TB Recording",
+   "mbids": [
+    "10c6f66b-cf58-4373-87d0-2d200c6575ee"
+   ],
+   "status": "名前一致",
+   "matches": [
+    {
+     "id": "10c6f66b-cf58-4373-87d0-2d200c6575ee",
+     "name": "S2TB Recording",
+     "area": "Japan",
+     "score": 100
+    }
+   ]
+  },
+  {
+   "name": "Lilium Records",
+   "mbids": [
+    "5cbfa585-90e6-45ce-91fe-e2b8124a1e0a"
+   ],
+   "status": "名前一致",
+   "matches": [
+    {
+     "id": "5cbfa585-90e6-45ce-91fe-e2b8124a1e0a",
+     "name": "Lilium Records",
+     "area": "Japan",
+     "score": 100
+    }
+   ]
+  },
+  {
+   "name": "STR Label",
+   "also": [
+    "STRLabel"
+   ],
+   "mbids": [
+    "770ef7e2-8bd0-4b57-845f-14b436664a51"
+   ],
+   "status": "名前一致",
+   "matches": [
+    {
+     "id": "770ef7e2-8bd0-4b57-845f-14b436664a51",
+     "name": "STRLabel",
+     "area": "Japan",
+     "score": 100
+    }
+   ]
+  },
+  {
+   "name": "UOM Records",
+   "mbids": [
+    "52714410-820a-41c6-bba4-dd81c59dec42"
+   ],
+   "status": "名前一致",
+   "matches": [
+    {
+     "id": "52714410-820a-41c6-bba4-dd81c59dec42",
+     "name": "UOM Records",
+     "area": "",
+     "score": 100
+    }
+   ]
+  },
+  {
+   "name": "Notebook Records",
+   "mbids": [
+    "a1e422a2-1d4d-4c66-b61d-b2ab1f645faf"
+   ],
+   "status": "手で記入（Japan・j-core タグの方。同名の別レーベルが他に1件）",
+   "candidates": [
+    {
+     "id": "a1e422a2-1d4d-4c66-b61d-b2ab1f645faf",
+     "name": "Notebook Records",
+     "area": "Japan",
+     "score": 100
+    },
+    {
+     "id": "08a03406-23e3-44c9-9f5e-1633f533d9c1",
+     "name": "Notebook Records",
+     "area": "",
+     "score": 68
+    },
+    {
+     "id": "a19deaa4-720e-4450-a449-94f466d4f7a1",
+     "name": "Da Vinci's Notebook Records",
+     "area": "United States",
+     "score": 53
+    }
+   ]
+  }
+ ],
+ "series": [
+  {
+   "name": "AD:"
+  },
+  {
+   "name": "Stream Palette"
+  },
+  {
+   "name": "FÜGENE"
+  },
+  {
+   "name": "HARDCORE SYNDROME"
+  }
+ ]
+}

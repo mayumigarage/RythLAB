@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>RythLAB ショート再生（試作）</title>
+<style>
+  :root { --bg:#111418; --card:#1c2128; --fg:#e8eaed; --sub:#9aa3ad; --accent:#4fb3ff; --peak:#ff9f43; --chorus:#ff5c7a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:"Segoe UI","Yu Gothic UI",sans-serif;
+         height:100vh; display:flex; flex-direction:column; overflow:hidden; user-select:none; }
+  header { display:flex; gap:16px; align-items:center; flex-wrap:wrap; padding:10px 16px; background:#0b0d10; font-size:13px; color:var(--sub); }
+  header select, header label { color:var(--fg); }
+  select { background:#222831; border:1px solid #333b45; border-radius:4px; padding:3px 6px; }
+  main { flex:1; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .card { width:min(640px, 100%); max-height:100%; overflow-y:auto; background:var(--card); border-radius:14px; padding:20px 28px 18px; transition:transform .18s, opacity .18s; }
+  .thumb { height:min(32vh, 328px); aspect-ratio:16/9; max-width:100%; margin:0 auto 14px; border-radius:8px; overflow:hidden; background:#0b0d10; }
+  .thumb img { width:100%; height:100%; object-fit:cover; }
+  .thumb img.cover { object-fit:contain; }
+  main { min-height:0; }
+  button.on { background:var(--chorus); border-color:var(--chorus); color:#fff; }
+  button.on:hover:not(:disabled) { background:var(--chorus); }
+  #listBtn { margin-left:auto; padding:4px 10px; }
+  .volume { display:flex; gap:6px; align-items:center; }
+  .volume button { padding:3px 8px; }
+  .volume input { width:100px; accent-color:var(--accent); }
+  #volumeText { width:3.2em; font-variant-numeric:tabular-nums; }
+  #panel { position:fixed; top:0; right:0; bottom:0; width:min(360px, 100%); background:#0b0d10; border-left:1px solid #333b45; display:flex; flex-direction:column; }
+  #panel[hidden] { display:none; }
+  #panel .head { display:flex; justify-content:space-between; align-items:center; padding:10px 12px; }
+  #list { overflow-y:auto; flex:1; }
+  .item { display:flex; gap:10px; align-items:center; padding:8px 12px; cursor:pointer; }
+  .item:hover, .item.now { background:#1c2128; }
+  .item .pic { width:64px; height:36px; flex:none; background:#222831; border-radius:4px; object-fit:cover; }
+  .item .text { flex:1; min-width:0; font-size:13px; }
+  .item .text div { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item .text div + div { color:var(--sub); font-size:11px; }
+  .item button { padding:3px 8px; }
+  .card.out-up { transform:translateY(-40px); opacity:0; }
+  .card.out-down { transform:translateY(40px); opacity:0; }
+  .games { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .games span { font-size:11px; background:#2a323c; border-radius:10px; padding:2px 8px; color:var(--sub); }
+  h1 { font-size:26px; margin:0 0 6px; line-height:1.3; word-break:break-word; }
+  .artist { font-size:16px; color:var(--sub); margin-bottom:18px; }
+  .video { font-size:12px; color:var(--sub); min-height:1.4em; margin-bottom:12px; }
+  .video a { color:var(--sub); }
+  .bar { position:relative; height:34px; cursor:pointer; margin-bottom:6px; }
+  .bar .track { position:absolute; left:0; right:0; top:15px; height:4px; background:#333b45; border-radius:2px; }
+  .bar .fill { position:absolute; left:0; top:15px; height:4px; background:var(--accent); border-radius:2px; }
+  .bar .mark { position:absolute; top:6px; width:3px; height:22px; border-radius:1px; transform:translateX(-1px); }
+  .bar .mark.peak { background:var(--peak); }
+  .bar .mark.chorus { background:var(--chorus); }
+  .bar .short { position:absolute; top:13px; height:8px; background:rgba(79,179,255,.18); border-radius:2px; }
+  .time { display:flex; justify-content:space-between; font-size:12px; color:var(--sub); font-variant-numeric:tabular-nums; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
+  button { background:#2a323c; color:var(--fg); border:1px solid #39424e; border-radius:6px; padding:8px 12px; font-size:13px; cursor:pointer; }
+  button:hover:not(:disabled) { background:#343e4a; }
+  button:disabled { opacity:.35; cursor:default; }
+  button.peak { border-color:var(--peak); }
+  button.chorus { border-color:var(--chorus); }
+  kbd { font-size:10px; color:var(--sub); margin-left:4px; }
+  .status { margin-top:14px; font-size:12px; color:var(--sub); min-height:1.4em; }
+  .status.err { color:#ff7b7b; }
+  .legend { font-size:11px; color:var(--sub); margin-top:4px; }
+  .legend i { display:inline-block; width:8px; height:8px; border-radius:1px; margin:0 3px 0 10px; }
+  #start { position:fixed; inset:0; background:rgba(0,0,0,.75); display:flex; align-items:center; justify-content:center; font-size:20px; cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <a href="/songs" style="color:var(--accent); text-decoration:none">曲一覧 →</a>
+  <label>機種 <select id="game"><option value="">すべて</option></select></label>
+  <label id="labelBox" hidden>レーベル <select id="label"><option value="">すべて</option></select></label>
+  <label><input type="checkbox" id="all"> 対象曲以外も流す</label>
+  <label id="sourceBox">再生元 <select id="source"><option id="spotOpt" value="spotify">Spotify優先</option><option value="youtube">YouTubeだけ</option><option id="localOpt" value="local">ローカルファイルだけ</option></select></label>
+  <label>曲 <select id="order"><option value="random">ランダム</option><option value="chorus">サビ記録済みだけ</option><option value="likes">いいねした曲（順番どおり）</option></select></label>
+  <label>開始位置 <select id="startAt">
+    <option value="chorus">サビ記録 → よく聴かれる所 → 真ん中</option>
+    <option value="peak">よく聴かれる所 → 真ん中</option>
+    <option value="head">頭から</option>
+  </select></label>
+  <label>自動で次へ <select id="auto">
+    <option value="0">しない</option><option value="15">15秒</option><option value="30" selected>30秒</option><option value="60">60秒</option>
+  </select></label>
+  <span class="volume">
+    <button id="muteBtn" title="ミュート（M）">🔊</button>
+    <input type="range" id="volume" min="0" max="100" step="1" value="100" aria-label="音量">
+    <span id="volumeText">100%</span>
+  </span>
+  <button id="listBtn">♥ プレイリスト（<span id="likeCount">0</span>）</button>
+</header>
+<main>
+  <div class="card" id="card">
+    <div class="thumb" id="thumb"></div>
+    <div class="games" id="games"></div>
+    <h1 id="title">—</h1>
+    <div class="artist" id="artist"></div>
+    <div class="video" id="video"></div>
+    <div class="bar" id="bar"><div class="track"></div><div class="short" id="short"></div><div class="fill" id="fill"></div></div>
+    <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    <div class="legend"><i style="background:var(--peak)"></i>よく聴かれる所<i style="background:var(--chorus)"></i>サビ記録</div>
+    <div class="controls">
+      <button id="prev">↑ 前の曲</button>
+      <button id="play">⏯ 再生/停止<kbd>Space</kbd></button>
+      <button id="next">↓ 次の曲</button>
+      <button id="likeBtn">♡ いいね<kbd>L</kbd></button>
+      <button id="fullBtn">フルで聴く<kbd>F</kbd></button>
+      <button id="peakBtn" class="peak">よく聴かれる所へ<kbd>H</kbd></button>
+      <button id="markBtn" class="chorus">ここがサビ<kbd>S</kbd></button>
+      <button id="chorusBtn" class="chorus">サビへ<kbd>C</kbd></button>
+      <button id="unmarkBtn">サビ記録を消す</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+</main>
+<aside id="panel" hidden>
+  <div class="head"><b>プレイリスト</b><button id="closeBtn">閉じる</button></div>
+  <div id="list"></div>
+</aside>
+<div id="start">クリックして再生を始める（ホイール / ↑↓ で曲送り）</div>
+<audio id="audio" preload="auto"></audio>
+<script src="/spotify_player.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const audio = $("audio");            // YouTube の音声
+const spotify = new SpotifyPlayer(); // Spotify（Soloist）
+let player = audio;                  // 今の曲を鳴らしているほう
+let spotifyEnabled = false;          // サーバーに Spotify の設定があるか
+const useSpotify = () => spotifyEnabled && $("source").value === "spotify";
+const useLocal = () => $("source").value === "local";
+const PRE_ROLL = 3;          // 山の何秒前から流すか（試したときと同じ3秒）
+const PREFETCH = 2;          // 先に動画を調べておく曲数
+
+let queue = [];              // {key,title,artist,games}
+let pos = -1;                // queue の中の今の曲
+let info = {};               // key -> resolve の結果（Promise）
+let cur = null;              // 今の曲の resolve 結果
+let peakIdx = -1;            // 「よく聴かれる所へ」で次に飛ぶ山
+let shortStart = 0;          // 自動で次へ の起点
+let loadToken = 0;
+let likes = [];              // いいねした曲（いいねした順）
+let full = false;            // 今の曲を最後まで聴く
+const thumbUrl = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const status = (msg, err) => { $("status").textContent = msg || ""; $("status").className = "status" + (err ? " err" : ""); };
+const resolveSong = s => info[s.key] ??= fetch(`/api/resolve?key=${s.key}&spotify=${useSpotify() ? 1 : 0}&local=${useLocal() ? 1 : 0}`).then(r => r.json()).catch(e => ({ error: String(e) }));
+
+async function fillQueue() {
+  const p = new URLSearchParams({ game: $("game").value, label: $("game").value === "同人" ? $("label").value : "", all: $("all").checked ? 1 : 0, order: $("order").value, spotify: useSpotify() ? 1 : 0, local: useLocal() ? 1 : 0, n: 30 });
+  const songs = await fetch(`/api/queue?${p}`).then(r => r.json());
+  queue.push(...songs);
+  return songs.length;
+}
+
+async function go(step) {
+  if (pos + step < 0) return;
+  if (pos + step >= queue.length - PREFETCH && !(await fillQueue()) && pos + step >= queue.length) {
+    status("条件に合う曲がありません", true); return;
+  }
+  const card = $("card");
+  card.className = "card " + (step > 0 ? "out-up" : "out-down");
+  setTimeout(() => card.className = "card", 180);
+  pos += step;
+  load(queue[pos]);
+  for (let i = 1; i <= PREFETCH; i++) if (queue[pos + i]) resolveSong(queue[pos + i]);
+}
+
+async function load(song) {
+  const token = ++loadToken;
+  audio.pause(); spotify.stop(); player = audio;
+  cur = null; peakIdx = -1; full = false;
+  $("thumb").replaceChildren();
+  drawLike(); drawFull(); drawList();
+  $("games").innerHTML = song.games.map(g => `<span>${esc(g)}</span>`).join("");
+  $("title").textContent = song.title;
+  $("artist").textContent = song.artist;
+  $("video").textContent = "曲を探しています…";
+  drawMarks(); updateButtons();
+  status("");
+  const r = await resolveSong(song);
+  if (token !== loadToken) return;
+  if (useLocal()) {   // ローカルファイルだけの設定。無い曲は飛ばす（並び順の条件で通常は出ない）
+    if (r.local) return playLocal(song, r, token);
+    status(`ローカルファイルが無いので飛ばします: ${song.title}`, true);
+    setTimeout(() => token === loadToken && go(1), 1500);
+    return;
+  }
+  let fallback = "";
+  if (r.spotify && useSpotify()) {
+    try {
+      await playSpotify(song, r.spotify, token);
+      return;
+    } catch (e) {
+      if (token !== loadToken) return;
+      spotify.stop(); player = audio; cur = null; peakIdx = -1;
+      fallback = `Spotify で再生できないので YouTube にします: ${e.message}`;
+    }
+  }
+  if (r.error) {
+    $("video").textContent = "";
+    status(fallback ? `${fallback} / YouTube も不可: ${r.error}` : `再生できないので飛ばします: ${r.error}`, true);
+    setTimeout(() => token === loadToken && go(1), 1500);
+    return;
+  }
+  if (fallback) status(fallback, true);
+  await playYouTube(song, r, token);
+}
+
+async function playSpotify(song, s, token) {
+  cur = { source: "spotify", key: song.key, duration: s.duration, peaks: s.peaks, chorus: s.chorus };
+  const start = startPosition();
+  shortStart = start;
+  player = spotify;
+  $("video").textContent = "Spotify で読み込んでいます…";
+  await spotify.load(s.uri, start);
+  if (token !== loadToken) return;
+  if (spotify.cover) showThumb(spotify.cover, "cover");
+  const url = `https://open.spotify.com/track/${encodeURIComponent(s.uri.split(":").pop())}`;
+  $("video").innerHTML = `<a href="${url}" target="_blank">Spotify で開く</a>（${fmt(s.duration)}）`;
+  $("dur").textContent = fmt(s.duration);
+  drawFull(); drawMarks(); updateButtons();
+}
+
+async function playLocal(song, r, token) {
+  $("thumb").replaceChildren();
+  $("video").textContent = `${song.artist} - ${song.title}（ローカルファイル）`;
+  audio.src = `/local/${song.key}`;
+  // 長さが分かってから開始位置を決める（真ん中・よく聴かれる所は長さが要る）
+  await new Promise(res => audio.addEventListener("loadedmetadata", res, { once: true }));
+  if (token !== loadToken) return;
+  cur = { source: "local", key: song.key, duration: audio.duration, peaks: [], chorus: r.local.chorus };
+  $("dur").textContent = fmt(audio.duration);
+  const start = startPosition();
+  shortStart = start;
+  audio.currentTime = start;
+  drawFull(); drawMarks(); updateButtons();
+  try { await audio.play(); } catch (e) { if (token === loadToken) status("再生できませんでした: " + e.message, true); }
+}
+
+async function playYouTube(song, r, token) {
+  cur = { ...r, source: "youtube", key: song.key };
+  showThumb(thumbUrl(r.video_id));
+  drawFull();
+  $("video").innerHTML = `<a href="https://www.youtube.com/watch?v=${r.video_id}" target="_blank">${esc(r.video_title)}</a>`
+    + `（${fmt(r.duration)}${r.views != null ? ` / ${r.views.toLocaleString()} 回再生` : ""}）`;
+  $("dur").textContent = fmt(r.duration);
+  audio.src = `/audio/${song.key}`;
+  const start = startPosition();
+  shortStart = start;
+  audio.currentTime = start;
+  drawMarks(); updateButtons();
+  try { await audio.play(); } catch (e) { if (token === loadToken) status("再生できませんでした: " + e.message, true); }
+}
+
+function showThumb(src, cls = "") {
+  const img = new Image();
+  img.src = src; img.alt = ""; img.className = cls;
+  $("thumb").replaceChildren(img);
+}
+
+function startPosition() {
+  const mode = $("startAt").value;
+  if (mode === "chorus" && cur.chorus != null) return cur.chorus;
+  if (mode !== "head" && cur.peaks.length) { peakIdx = 0; return Math.max(0, cur.peaks[0] - PRE_ROLL); }
+  if (mode !== "head") return (cur.duration || 0) / 2;   // サビ位置が取れない曲は真ん中から
+  return 0;
+}
+
+function drawMarks() {
+  document.querySelectorAll(".bar .mark").forEach(m => m.remove());
+  if (!cur || !cur.duration) { $("short").style.width = "0"; return; }
+  const add = (sec, cls) => {
+    const m = document.createElement("div");
+    m.className = "mark " + cls; m.style.left = `${sec / cur.duration * 100}%`;
+    $("bar").appendChild(m);
+  };
+  cur.peaks.forEach(p => add(p, "peak"));
+  if (cur.chorus != null) add(cur.chorus, "chorus");
+  drawShort();
+}
+
+function drawShort() {
+  const n = full ? 0 : +$("auto").value;
+  if (!cur || !cur.duration || !n) { $("short").style.width = "0"; return; }
+  $("short").style.left = `${shortStart / cur.duration * 100}%`;
+  $("short").style.width = `${Math.min(n, cur.duration - shortStart) / cur.duration * 100}%`;
+}
+
+function updateButtons() {
+  const ok = !!cur;
+  $("peakBtn").disabled = !ok || !cur.peaks.length;   // heatmap が無い曲は押せない
+  $("peakBtn").title = ok && !cur.peaks.length ? "この曲は、よく聴かれる所が分かりません" : "";
+  $("markBtn").disabled = !ok;
+  $("fullBtn").disabled = !ok;
+  $("chorusBtn").disabled = !ok || cur.chorus == null;
+  $("unmarkBtn").disabled = !ok || cur.chorus == null;
+}
+
+function seek(sec) { const resume = player.paused; player.currentTime = sec; shortStart = sec; drawShort(); if (resume) player.play(); }
+
+function jumpPeak() {   // 押すたびに次の山へ
+  if (!cur || !cur.peaks.length) return;
+  peakIdx = (peakIdx + 1) % cur.peaks.length;
+  seek(Math.max(0, cur.peaks[peakIdx] - PRE_ROLL));
+  status(`よく聴かれる所 ${peakIdx + 1}/${cur.peaks.length}（${fmt(cur.peaks[peakIdx])}）`);
+}
+
+async function mark(sec) {
+  if (!cur) return;
+  await fetch("/api/chorus", { method: "POST", body: JSON.stringify({ key: cur.key, sec, source: cur.source, duration: cur.duration }) });
+  cur.chorus = sec;
+  delete info[cur.key];   // 次に流すときはサーバーから取り直す
+  drawMarks(); updateButtons();
+  status(sec == null ? "サビ記録を消しました" : `サビを ${fmt(sec)} で記録しました`);
+}
+
+const nowSong = () => queue[pos];
+const isLiked = key => likes.some(s => s.key === key);
+
+function drawLike() {
+  const on = !!nowSong() && isLiked(nowSong().key);
+  $("likeBtn").className = on ? "on" : "";
+  $("likeBtn").innerHTML = `${on ? "♥" : "♡"} いいね<kbd>L</kbd>`;
+  $("likeBtn").disabled = !nowSong();
+}
+
+function drawFull() {
+  $("fullBtn").className = full ? "on" : "";
+  $("fullBtn").innerHTML = `${full ? "フルで再生中" : "フルで聴く"}<kbd>F</kbd>`;
+}
+
+function toggleFull() {   // オンなら頭から最後まで。もう一度押すと、今の位置から「自動で次へ」に戻る
+  if (!cur) return;
+  full = !full;
+  drawFull();
+  if (full) seek(0); else { shortStart = player.currentTime; drawShort(); }
+  status(full ? "この曲は最後まで流します" : "ショート再生に戻しました");
+}
+
+async function loadLikes() {
+  likes = await fetch("/api/likes").then(r => r.json());
+  $("likeCount").textContent = likes.length;
+  drawLike(); drawList();
+}
+
+async function setLike(key, liked) {
+  const res = await fetch("/api/like", { method: "POST", body: JSON.stringify({ key, liked }) });
+  if (!res.ok) { status("いいねを保存できませんでした", true); return; }
+  await loadLikes();
+}
+
+function drawList() {
+  if ($("panel").hidden) return;
+  $("list").replaceChildren(...likes.map((s, i) => {
+    const row = document.createElement("div");
+    row.className = "item" + (nowSong()?.key === s.key ? " now" : "");
+    row.innerHTML = (s.video_id ? `<img class="pic" src="${thumbUrl(esc(s.video_id))}" alt="">` : `<span class="pic"></span>`)
+      + `<span class="text"><div>${esc(s.title)}</div><div>${esc(s.artist)}</div></span><button title="いいねを外す">✕</button>`;
+    row.onclick = () => playList(i);
+    row.querySelector("button").onclick = e => { e.stopPropagation(); setLike(s.key, false); };
+    return row;
+  }));
+  if (!likes.length) $("list").innerHTML = `<div class="item">まだありません。♡ を押すとここに並びます。</div>`;
+}
+
+function playList(i) {   // プレイリストの i 番目から順に流す
+  $("start")?.remove();
+  $("order").value = "likes";
+  queue = likes.slice(); pos = i - 1;
+  go(1);
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+for (const p of [audio, spotify]) {
+  p.addEventListener("timeupdate", () => {
+    if (p !== player || !cur || !cur.duration) return;
+    $("fill").style.width = `${p.currentTime / cur.duration * 100}%`;
+    $("cur").textContent = fmt(p.currentTime);
+    const n = full ? 0 : +$("auto").value;
+    if (n && p.currentTime >= shortStart + n) { shortStart = Infinity; go(1); }
+  });
+  p.addEventListener("ended", () => p === player && go(1));
+  p.addEventListener("error", () => {
+    if (p !== player || !cur) return;
+    const token = loadToken;
+    status("音声を読み込めないので飛ばします", true);
+    setTimeout(() => token === loadToken && go(1), 1500);
+  });
+}
+
+$("bar").addEventListener("click", e => {
+  if (!cur || !cur.duration) return;
+  const r = $("bar").getBoundingClientRect();
+  seek((e.clientX - r.left) / r.width * cur.duration);
+});
+$("prev").onclick = () => go(-1);
+$("next").onclick = () => go(1);
+$("play").onclick = () => player.paused ? player.play() : player.pause();
+$("peakBtn").onclick = jumpPeak;
+$("markBtn").onclick = () => cur && mark(Math.round(player.currentTime * 10) / 10);
+$("chorusBtn").onclick = () => cur && cur.chorus != null && seek(cur.chorus);
+$("unmarkBtn").onclick = () => mark(null);
+$("likeBtn").onclick = () => nowSong() && setLike(nowSong().key, !isLiked(nowSong().key));
+$("fullBtn").onclick = toggleFull;
+$("listBtn").onclick = () => { $("panel").hidden = !$("panel").hidden; drawList(); };
+$("closeBtn").onclick = () => $("panel").hidden = true;
+$("auto").onchange = drawShort;
+
+// 音量はブラウザに保存して、次に開いたときも同じ大きさにする
+function drawVolume() {
+  const v = audio.muted ? 0 : Math.round(audio.volume * 100);
+  $("volume").value = v;
+  $("volumeText").textContent = `${v}%`;
+  $("muteBtn").textContent = v ? "🔊" : "🔇";
+}
+function setVolume(v) {
+  audio.volume = Math.min(100, Math.max(0, v)) / 100;
+  audio.muted = false;
+  localStorage.setItem("volume", Math.round(audio.volume * 100));
+}
+audio.volume = Math.min(100, Math.max(0, +(localStorage.getItem("volume") ?? 100) || 0)) / 100;
+const syncVolume = () => spotify.setVolume(audio.muted ? 0 : Math.round(audio.volume * 100));
+audio.addEventListener("volumechange", () => { drawVolume(); syncVolume(); });
+drawVolume();
+syncVolume();
+$("volume").oninput = () => setVolume(+$("volume").value);
+$("volume").onchange = () => $("volume").blur();   // つまんだ後も ↑↓ などのキー操作が効くように
+$("muteBtn").onclick = () => { audio.muted = !audio.muted; $("muteBtn").blur(); };
+for (const id of ["game", "label", "all", "order", "source"]) $(id).onchange = () => {
+  if (id === "source") { info = {}; localStorage.setItem("source", $("source").value); $("source").blur(); }
+  $("labelBox").hidden = $("game").value !== "同人";   // レーベルは同人曲を選んだときだけ
+  queue = queue.slice(0, pos + 1); go(1);
+};
+
+let wheelLock = 0;
+addEventListener("wheel", e => {
+  if (e.target.closest("header, #panel") || Date.now() < wheelLock || Math.abs(e.deltaY) < 20) return;
+  wheelLock = Date.now() + 500;
+  go(e.deltaY > 0 ? 1 : -1);
+}, { passive: true });
+addEventListener("keydown", e => {
+  if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  const k = e.key.toLowerCase();
+  if (k === "arrowdown") go(1);
+  else if (k === "arrowup") go(-1);
+  else if (k === " ") $("play").click();
+  else if (k === "h") jumpPeak();
+  else if (k === "s") $("markBtn").click();
+  else if (k === "c") $("chorusBtn").click();
+  else if (k === "l") $("likeBtn").click();
+  else if (k === "f") $("fullBtn").click();
+  else if (k === "m") $("muteBtn").click();
+  else return;
+  e.preventDefault();
+});
+
+fetch("/api/labels").then(r => r.json()).then(ls => {
+  for (const l of ls) $("label").add(new Option(`${l.name}（${l.count}）`, l.name));
+});
+fetch("/api/games").then(r => r.json()).then(gs => {
+  for (const g of gs) $("game").add(new Option(`${g.name}（${g.count}）`, g.name));
+});
+loadLikes();
+drawLike();
+updateButtons();
+// 使えない再生元は選択肢から外す。保存していた選択は、使えるときだけ戻す
+const sources = fetch("/api/sources").then(r => r.json()).then(r => {
+  spotifyEnabled = r.spotify;
+  if (!r.spotify) $("spotOpt").remove();
+  if (!r.local) $("localOpt").remove();
+  const saved = localStorage.getItem("source");
+  $("source").value = [...$("source").options].some(o => o.value === saved) ? saved : (r.spotify ? "spotify" : "youtube");
+}).catch(() => { $("source").value = "youtube"; });
+$("start").onclick = async () => { $("start").remove(); await sources; go(1); };
+</script>
+</body>
+</html>

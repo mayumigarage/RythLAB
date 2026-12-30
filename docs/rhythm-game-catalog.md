@@ -20,7 +20,8 @@
 | スマホ（SEGA 系） | 第2 | | プロセカ |
 | スマホ・PC・家庭用（コミュニティで有名なもの） | 第2 | 海外・インディー発が多く、独自のオリジナル曲が豊富 | Muse Dash、Arcaea、DJMAX、Phigros、Cytus、DEEMO |
 | 家庭用ゲーム機（上記以外） | 保留 | 収録曲が固定。Project DIVA など | 初音ミク Project DIVA、シアトリズム |
-| PC の自作譜面・VR | 保留 | 自作譜面は権利関係が不明。VR は曲数が少ない | osu!、BMS、Beat Saber |
+| PC の自作譜面 | 対象（2026-12-09 決定） | BMS は BOF の曲のみ、osu! は Featured Artist のオリジナル曲のみ（10節） | BMS、osu! |
+| VR | 保留 | 曲数が少ない | Beat Saber |
 | 除外候補 | 除外（暫定） | 大手IPの版権曲が中心 | ラブライブ、バンドリ、アイマス、あんスタ、リズム天国 |
 
 ## 2. 第1優先: アーケード筐体系
@@ -77,7 +78,7 @@
 | 7 | Lanota / VOEZ ほか | スマホ | 未確認 | 未確認 |
 
 ## 4. 保留・除外
-- 保留: 初音ミク Project DIVA（家庭用）、シアトリズム、Beat Saber、osu!、BMS、StepMania、A Dance of Fire and Ice、Rhythm Doctor、Friday Night Funkin'。
+- 保留: 初音ミク Project DIVA（家庭用）、シアトリズム、Beat Saber、StepMania、A Dance of Fire and Ice、Rhythm Doctor、Friday Night Funkin'。
 - 除外候補（暫定）: ラブライブ、バンドリ（ガルパ）、アイドルマスター（デレステ・ミリシタ）、あんスタ、リズム天国。決める前にもう一度確認する。
 
 ## 5. SEGA 3機種の「バラエティ」フォルダの中身（調査済み）
@@ -130,7 +131,7 @@
 
 - KONAMI の [サイトのご利用について](https://www.konami.com/siteinfo/ja/) は、承諾なしの複製・転載などを禁止している（検索結果で確認。e-amusement の規約と自動取得の扱いは未確認）。
 - `p.eagate.573.jp` と `taiko.namco-ch.net` に robots.txt は無い（404）。
-- このリポジトリは public なので、取得した曲リストのコミット可否は取り込み前に決める。
+- このリポジトリは private（2026-12-04 決定）。取得した曲リストのコミット可否は取り込み前に決める。
 
 ## 8. 取得結果（2026-12-04）
 `python3 db/import/fetch_other_games.py` で `db/import/raw_local/`（git 管理外）に保存。項目は曲名・アーティスト・ジャンル。
@@ -141,3 +142,43 @@
 | SOUND VOLTEX | 2,327 | SDVXオリジナル 267、BEMANI 463、FLOOR 1,108（重複あり） |
 | DDR | 1,345 | ジャンルが付くのは 179 曲だけ。オリジナル曲の判別方法は未定 |
 | IIDX | 未取得 | 全曲一覧はログインが必要 |
+
+## 9. 次の機種の取得元と取得結果（2026-12-04）
+pop'n music・GITADORA・jubeat・グルーヴコースター・WACCA の公式サイトを確認し、全曲が公開ページで取れた3機種を `fetch_other_games.py`（`jubeat` `wacca` `gc`）に追加した。
+
+| 機種 | 取得元 | 曲数 | オリジナル曲の区別に使える分類 | メモ |
+|---|---|---|---|---|
+| jubeat | [beyond the Ave. の楽曲一覧](https://p.eagate.573.jp/game/jubeat/beyond/music/index.html) | 1,150 | オリジナル楽曲 925 / ライセンス楽曲 225 | 計24ページ |
+| WACCA | [楽曲一覧](https://wacca.marv.jp/music/) の検索 API（`search.php`） | 238 | オリジナル 27、TANO*C（オリジナル）45 | サービス終了後のオフライン版。ファン wiki では 262 曲とあり、差の理由は未確認 |
+| グルーヴコースター | [収録楽曲](https://groovecoaster.jp/music/index.html)（アーケード版） | 755 | オリジナル 161（ほかに「音楽ゲーム」90） | 1ページ。アーティスト欄が空の曲が1件 |
+| pop'n music | [High☆Cheers!! の楽曲一覧](https://p.eagate.573.jp/game/popn/popn29/music/index.html) | 未取得 | — | 公開ページで確認できたのは新曲だけ。全曲の取得元は未調査 |
+| GITADORA | [GALAXY WAVE の NEW MUSIC](https://p.eagate.573.jp/game/gfdm/gitadora_galaxywave/p/music/index.html) | 未取得 | — | 公開ページで確認できたのは新曲だけ。全曲の取得元は未調査 |
+
+- 利用規約はどの機種も未確認（KONAMI のサイトについては7節）。
+- robots.txt は `wacca.marv.jp` には無い（404）。`groovecoaster.jp` は 403 が返り、内容を確認できていない。
+- `count_artists.py` の集計には仮のオリジナル曲の範囲で入れた（2026-12-04。`artist-candidates-all.md`）。
+
+## 10. ほかのタイトルの取得結果（2026-12-04）
+`python3 db/import/fetch_unofficial_games.py` で取得。**公式の曲一覧ではないデータ**なので、抜けや誤りがありうる。
+
+| タイトル | 取得元 | 件数 | オリジナル曲の区別 | メモ |
+|---|---|---|---|---|
+| beatmania IIDX | [textage](https://textage.cc/) の曲名テーブル | 2,682 | できない | 家庭用の収録曲や削除曲も含む |
+| プロセカ | [sekai-master-db-diff](https://github.com/Sekai-World/sekai-master-db-diff) の `musics.json` | 747 | 書き下ろしフラグあり | アーティスト欄は作曲者 |
+| Muse Dash | [musedash.moe](https://api.musedash.moe/albums) の API | 758 | できない | 中国語表記の名前が混じる |
+| Arcaea | [Fandom wiki](https://arcaea.fandom.com/wiki/Songs_by_Level) | 536 | できない | |
+| Phigros | [Fandom wiki](https://phigros.fandom.com/wiki/Songs) | 348 | できない | |
+| Cytus II | [Fandom wiki](https://cytus.fandom.com/wiki/All_Cytus_II_Songs) | 690 | できない | |
+| DEEMO / DEEMO II | [Fandom wiki](https://deemo.fandom.com/) | 1,110 | できない | 29件はアーティスト欄が空。曲でないページが混じる |
+| BOF（BMS OF FIGHTERS） | [BMS Search](https://bmssearch.net/) の API | 7,756 | できない | 2026-12-11 取得。BOF の本戦のみ。ジャンル欄には大会名を入れる |
+| osu! | [Featured Artist のトラック一覧](https://osu.ppy.sh/beatmaps/artists/tracks) | 9,662 | 全曲オリジナル | 2026-12-09 取得。Featured Artist のみ。レーベル名の曲は title の前半をアーティストにした |
+
+取得できていないもの:
+- pop'n music・GITADORA: 公式の公開ページは新曲だけ（9節）。
+- ノスタルジア・DANCERUSH: 公式サイトに公開の曲一覧を見つけられなかった。
+- DJMAX: `v-archive.net` は robots.txt が `/db/` と `/api/` を拒否している。Fandom wiki は曲のカテゴリが96件だけ。
+- REFLEC BEAT・MÚSECA・BeatStream・Pump It Up・Project DIVA・Cytus（初代）・Lanota・VOEZ など: 未調査。
+
+注意:
+- `remywiki.com` は robots.txt で Claude などの自動取得を拒否しているので使わない。
+- Fandom は robots.txt が 403 で内容を確認できていない。MediaWiki の API を2秒間隔で使った。利用規約は未確認。ほかの取得元の規約も未確認。

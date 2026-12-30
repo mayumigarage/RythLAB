@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""太鼓の達人 / SOUND VOLTEX / DDR の公式曲一覧を取得して raw_local/ に JSON で保存する。
+"""太鼓の達人 / SOUND VOLTEX / DDR / jubeat / WACCA / グルーヴコースターの公式曲一覧を取得して
+raw_local/ に JSON で保存する。
 
-使い方: python3 db/import/fetch_other_games.py [taiko|sdvx|ddr ...]
+使い方: python3 db/import/fetch_other_games.py [taiko|sdvx|ddr|jubeat|wacca|gc ...]
 負荷をかけないため 1 リクエストごとに 2 秒待つ。出力はコミットしない。
 """
 import html
@@ -16,12 +17,14 @@ OUT = pathlib.Path(__file__).parent / "raw_local"
 WAIT = 2
 
 
-def get(url):
+def get(url, data=None, encoding="utf-8", errors="strict", accept=None):
     time.sleep(WAIT)
+    post = ["--data", data] if data else []
+    header = ["-H", f"Accept: {accept}"] if accept else []
     return subprocess.run(
-        ["curl", "-sSf", "--max-time", "60", "-H", "Accept-Language: ja", url],
+        ["curl", "-sSf", "--max-time", "60", "-H", "Accept-Language: ja", *header, *post, url],
         check=True, capture_output=True,
-    ).stdout.decode("utf-8")
+    ).stdout.decode(encoding, errors)
 
 
 def text(s):
@@ -95,9 +98,56 @@ def ddr():
     return list(songs.values())
 
 
+def jubeat():
+    base = "https://p.eagate.573.jp/game/jubeat/beyond/music/"
+    songs = []
+    for page_name, genre in (("index.html", "ライセンス楽曲"), ("original.html", "オリジナル楽曲")):
+        first = get(base + page_name)
+        last = max([int(v) for v in re.findall(r'href="\?page=(\d+)"', first)] or [1])
+        for page in range(1, last + 1):
+            body = first if page == 1 else get(f"{base}{page_name}?page={page}")
+            rows = re.findall(
+                r'<div class="list_data">.*?<ul>\s*<li>(.*?)</li>\s*<li>(.*?)</li>', body, re.S)
+            for title, artist in rows:
+                songs.append({"title": text(title), "artist": text(artist), "genres": [genre]})
+            print(f"jubeat {genre} {page}/{last}: {len(songs)}", flush=True)
+    return songs
+
+
+def wacca():
+    # サービス終了後のオフライン版の収録曲。検索 API が全件を JSON で返す
+    rows = json.loads(get("https://wacca.marv.jp/music/search.php", "cat=all").lstrip("\ufeff"))
+    return [{
+        "title": text(r["title"]["display"]),
+        "artist": text(r["artist"]["display"]),
+        "genres": [r["category"]],
+    } for r in rows]
+
+
+def gc():
+    # アーケード版の曲一覧。1ページに全ジャンルが載っている
+    genres = {
+        "animepops": "アニメ・ポップス", "vocaloid": "ボーカロイド", "touhou": "東方アレンジ",
+        "otogame": "音楽ゲーム", "game": "ゲーム", "variety": "バラエティ", "original": "オリジナル",
+    }
+    body = get("https://groovecoaster.jp/music/index.html")
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    parts = re.split(rf'<div id="({"|".join(genres)})">', body)
+    songs = []
+    for key, section in zip(parts[1::2], parts[2::2]):
+        n = len(songs)
+        for block in re.findall(r'<span class="music">(.*?)</span>', section, re.S):
+            lines = [text(x) for x in re.split(r"<br\s*/?>", block)]
+            # 「曲名 / アーティスト / 配信日」の順。配信日やアーティストが無い行もある
+            lines = [x for x in lines if x and not re.fullmatch(r"\d{4}\.\d{1,2}\.\d{1,2}", x)]
+            songs.append({"title": lines[0], "artist": " ".join(lines[1:]), "genres": [genres[key]]})
+        print(f"gc {genres[key]}: {len(songs) - n}", flush=True)
+    return songs
+
+
 def main():
     OUT.mkdir(exist_ok=True)
-    funcs = {"taiko": taiko, "sdvx": sdvx, "ddr": ddr}
+    funcs = {"taiko": taiko, "sdvx": sdvx, "ddr": ddr, "jubeat": jubeat, "wacca": wacca, "gc": gc}
     for name in sys.argv[1:] or funcs:
         songs = funcs[name]()
         if not songs:

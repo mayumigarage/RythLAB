@@ -1,5 +1,7 @@
 # アーティスト候補（6機種・オリジナル曲5曲以上）
 
+※16タイトルで集計し直した版が `artist-candidates-all.md` にある（2026-12-04）。
+
 2026-12-04 作成。`db/import/count_artists.py` の集計（`db/import/raw_local/artist_counts.csv`）から抜き出した候補。**未確定**。残すものは「確定」を [x] にする。
 
 - 対象: CHUNITHM / maimai / オンゲキ / 太鼓の達人 / SOUND VOLTEX / DDR（IIDX は未取得）
